@@ -12,6 +12,9 @@ export function SearchBar({ address, error, loading, onAddressChange, onSubmit }
       className="search-bar"
       onSubmit={(event) => {
         event.preventDefault();
+        if (loading) {
+          return;
+        }
         onSubmit();
       }}
     >
@@ -24,6 +27,7 @@ export function SearchBar({ address, error, loading, onAddressChange, onSubmit }
         value={address}
         onChange={(event) => onAddressChange(event.target.value)}
         placeholder="Nhập địa chỉ"
+        disabled={loading}
         aria-invalid={Boolean(error)}
         aria-describedby={error ? 'address-error' : undefined}
       />

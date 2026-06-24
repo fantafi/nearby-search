@@ -1,5 +1,6 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { describe, expect, it, vi } from 'vitest';
 import { AMENITY_ORDER, type Place } from '../domain/amenities';
 import { groupPlacesByCategory } from '../domain/placeNormalizer';
 import { ResultsPanel } from './ResultsPanel';
@@ -27,10 +28,56 @@ describe('ResultsPanel', () => {
       />,
     );
 
+    const card = screen.getByRole('article');
+
     expect(screen.getByText('Nhà hàng Ngon')).toBeInTheDocument();
+    expect(within(card).getByText('Nhà hàng, quán ăn')).toBeInTheDocument();
     expect(screen.getByText('520 m')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mở Maps' })).toHaveAttribute('href', place.mapsUrl);
     expect(screen.getByRole('link', { name: 'Chỉ đường' })).toHaveAttribute('href', place.directionsUrl);
+  });
+
+  it('selects a result with click and keyboard actions', async () => {
+    const onSelectPlace = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <ResultsPanel
+        groupedPlaces={groupPlacesByCategory([place])}
+        enabledCategories={['food']}
+        selectedPlaceId={place.id}
+        onSelectPlace={onSelectPlace}
+      />,
+    );
+
+    const selectButton = screen.getByRole('button', { name: 'Chọn Nhà hàng Ngon' });
+    expect(selectButton).toHaveAttribute('aria-pressed', 'true');
+
+    await user.click(selectButton);
+    await user.keyboard('{Enter}');
+
+    expect(onSelectPlace).toHaveBeenCalledTimes(2);
+    expect(onSelectPlace).toHaveBeenNthCalledWith(1, place);
+    expect(onSelectPlace).toHaveBeenNthCalledWith(2, place);
+  });
+
+  it('does not select a result when opening action links', async () => {
+    const onSelectPlace = vi.fn();
+    const user = userEvent.setup();
+
+    render(
+      <ResultsPanel
+        groupedPlaces={groupPlacesByCategory([place])}
+        enabledCategories={['food']}
+        selectedPlaceId={null}
+        onSelectPlace={onSelectPlace}
+      />,
+    );
+
+    await user.click(screen.getByRole('link', { name: 'Mở Maps' }));
+    await user.click(screen.getByRole('link', { name: 'Chỉ đường' }));
+
+    expect(onSelectPlace).not.toHaveBeenCalled();
   });
 
   it('renders empty state for an enabled group without places', () => {
