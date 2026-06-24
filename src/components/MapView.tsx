@@ -1,0 +1,232 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { AMENITY_COLORS, type Coordinate, type Place } from '../domain/amenities';
+import { loadGoogleMaps } from '../providers/googleMapsLoader';
+
+type MapViewProps = {
+  apiKey: string;
+  center: Coordinate | null;
+  places: Place[];
+  selectedPlaceId: string | null;
+  onSelectPlace: (place: Place) => void;
+};
+
+type FallbackMarker = {
+  place: Place;
+  x: number;
+  y: number;
+};
+
+const panelStyle: CSSProperties = {
+  position: 'relative',
+  minHeight: 360,
+  overflow: 'hidden',
+  border: '1px solid #cbd5e1',
+  borderRadius: 8,
+  background: '#e2e8f0',
+};
+
+const emptyPanelStyle: CSSProperties = {
+  ...panelStyle,
+  display: 'grid',
+  placeItems: 'center',
+  padding: 24,
+  color: '#475569',
+  textAlign: 'center',
+};
+
+const fallbackPanelStyle: CSSProperties = {
+  ...panelStyle,
+  background:
+    'linear-gradient(90deg, rgba(148, 163, 184, 0.22) 1px, transparent 1px), linear-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px), #f8fafc',
+  backgroundSize: '44px 44px',
+};
+
+const mapCanvasStyle: CSSProperties = {
+  ...panelStyle,
+  width: '100%',
+};
+
+const fallbackLabelStyle: CSSProperties = {
+  position: 'absolute',
+  top: 14,
+  left: 14,
+  margin: 0,
+  padding: '6px 10px',
+  borderRadius: 999,
+  background: 'rgba(255, 255, 255, 0.92)',
+  color: '#0f172a',
+  fontSize: 13,
+  fontWeight: 700,
+  boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
+};
+
+const centerMarkerStyle: CSSProperties = {
+  position: 'absolute',
+  left: '50%',
+  top: '50%',
+  width: 18,
+  height: 18,
+  borderRadius: '50%',
+  background: '#0f172a',
+  border: '3px solid #ffffff',
+  boxShadow: '0 8px 18px rgba(15, 23, 42, 0.25)',
+  transform: 'translate(-50%, -50%)',
+};
+
+function clamp(value: number, min: number, max: number) {
+  return Math.min(Math.max(value, min), max);
+}
+
+function buildFallbackMarkers(center: Coordinate, places: Place[]): FallbackMarker[] {
+  return places.map((place, index) => {
+    const jitterX = ((index % 3) - 1) * 3;
+    const jitterY = (Math.floor(index / 3) % 3) * 3;
+
+    return {
+      place,
+      x: clamp(50 + (place.location.lng - center.lng) * 8000 + jitterX, 10, 90),
+      y: clamp(50 - (place.location.lat - center.lat) * 8000 + jitterY, 10, 90),
+    };
+  });
+}
+
+function buildGoogleMarkerIcon(googleMaps: typeof google, color: string, isSelected: boolean): google.maps.Symbol {
+  return {
+    path: googleMaps.maps.SymbolPath.CIRCLE,
+    fillColor: color,
+    fillOpacity: 0.95,
+    scale: isSelected ? 9 : 7,
+    strokeColor: '#ffffff',
+    strokeWeight: isSelected ? 3 : 2,
+  };
+}
+
+export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace }: MapViewProps) {
+  const mapRef = useRef<HTMLDivElement | null>(null);
+  const [googleMapsFailed, setGoogleMapsFailed] = useState(false);
+  const hasApiKey = apiKey.trim().length > 0;
+
+  const fallbackMarkers = useMemo(() => {
+    if (!center) {
+      return [];
+    }
+
+    return buildFallbackMarkers(center, places);
+  }, [center, places]);
+
+  useEffect(() => {
+    setGoogleMapsFailed(false);
+  }, [apiKey, center?.lat, center?.lng]);
+
+  useEffect(() => {
+    if (!center || !hasApiKey || googleMapsFailed || !mapRef.current) {
+      return undefined;
+    }
+
+    let isMounted = true;
+    const markers: google.maps.Marker[] = [];
+    const listeners: google.maps.MapsEventListener[] = [];
+
+    loadGoogleMaps(apiKey)
+      .then((googleMaps) => {
+        if (!isMounted || !mapRef.current) {
+          return;
+        }
+
+        if (!googleMaps.maps?.Map || !googleMaps.maps?.Marker || !googleMaps.maps?.SymbolPath) {
+          setGoogleMapsFailed(true);
+          return;
+        }
+
+        const map = new googleMaps.maps.Map(mapRef.current, {
+          center,
+          zoom: 15,
+          disableDefaultUI: true,
+          zoomControl: true,
+          fullscreenControl: true,
+          clickableIcons: false,
+        });
+
+        markers.push(
+          new googleMaps.maps.Marker({
+            map,
+            position: center,
+            title: 'Vị trí đã tìm',
+            zIndex: 20,
+          }),
+        );
+
+        places.forEach((place) => {
+          const isSelected = selectedPlaceId === place.id;
+          const marker = new googleMaps.maps.Marker({
+            map,
+            position: place.location,
+            title: place.name,
+            icon: buildGoogleMarkerIcon(googleMaps, AMENITY_COLORS[place.category], isSelected),
+            zIndex: isSelected ? 30 : 10,
+          });
+
+          listeners.push(marker.addListener('click', () => onSelectPlace(place)));
+          markers.push(marker);
+        });
+      })
+      .catch(() => {
+        if (isMounted) {
+          setGoogleMapsFailed(true);
+        }
+      });
+
+    return () => {
+      isMounted = false;
+      listeners.forEach((listener) => listener.remove());
+      markers.forEach((marker) => marker.setMap(null));
+    };
+  }, [apiKey, center, googleMapsFailed, hasApiKey, onSelectPlace, places, selectedPlaceId]);
+
+  if (!center) {
+    return (
+      <section aria-label="Bản đồ khu vực" className="map-view map-view-empty" style={emptyPanelStyle}>
+        <p>Nhập địa chỉ để xem bản đồ khu vực.</p>
+      </section>
+    );
+  }
+
+  if (hasApiKey && !googleMapsFailed) {
+    return <section ref={mapRef} aria-label="Bản đồ khu vực" className="map-view" style={mapCanvasStyle} />;
+  }
+
+  return (
+    <section aria-label="Bản đồ minh hoạ" className="map-view map-view-fallback" style={fallbackPanelStyle}>
+      <p style={fallbackLabelStyle}>Bản đồ minh hoạ</p>
+      <span className="fallback-center-marker" title="Vị trí đã tìm" style={centerMarkerStyle} />
+      {fallbackMarkers.map(({ place, x, y }) => {
+        const isSelected = selectedPlaceId === place.id;
+
+        return (
+          <button
+            key={place.id}
+            type="button"
+            title={place.name}
+            aria-label={`Chọn ${place.name}`}
+            className={`fallback-place-marker ${isSelected ? 'is-selected' : ''}`}
+            onClick={() => onSelectPlace(place)}
+            style={{
+              position: 'absolute',
+              left: `${x}%`,
+              top: `${y}%`,
+              width: isSelected ? 20 : 16,
+              height: isSelected ? 20 : 16,
+              padding: 0,
+              borderRadius: '50%',
+              border: isSelected ? '3px solid #0f172a' : '2px solid #ffffff',
+              background: AMENITY_COLORS[place.category],
+              boxShadow: '0 10px 20px rgba(15, 23, 42, 0.22)',
+              cursor: 'pointer',
+              transform: 'translate(-50%, -50%)',
+            }}
+          />
+        );
+      })}
+    </section>
+  );
+}
