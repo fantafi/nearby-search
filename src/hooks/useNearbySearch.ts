@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { DEFAULT_SETTINGS, type Coordinate, type Place, type SearchSettings } from '../domain/amenities';
 import { groupPlacesByCategory, type PlacesByCategory } from '../domain/placeNormalizer';
 import { PlaceProviderError, type PlaceProvider } from '../providers/placeProvider';
@@ -24,6 +24,7 @@ export type NearbySearchState = {
 };
 
 const FALLBACK_REASONS = new Set<PlaceProviderError['reason']>(['missing-key', 'quota', 'permission', 'network']);
+const GENERIC_SEARCH_ERROR = 'Không thể tìm tiện ích lúc này. Vui lòng thử lại.';
 
 export function useNearbySearch({ googleProvider, sampleProvider }: UseNearbySearchOptions): NearbySearchState {
   const [address, setAddress] = useState('');
@@ -34,16 +35,23 @@ export function useNearbySearch({ googleProvider, sampleProvider }: UseNearbySea
   const [center, setCenter] = useState<Coordinate | null>(null);
   const [places, setPlaces] = useState<Place[]>([]);
   const [usedFallback, setUsedFallback] = useState(false);
+  const requestIdRef = useRef(0);
 
   const groupedPlaces = useMemo(() => groupPlacesByCategory(places), [places]);
 
   async function search(addressOverride?: string) {
+    const requestId = ++requestIdRef.current;
+    const isCurrentRequest = () => requestIdRef.current === requestId;
     const nextAddress = (addressOverride ?? address).trim();
     setAddress(nextAddress);
 
     if (!nextAddress) {
       setError('Vui lòng nhập địa chỉ.');
       setNotice(null);
+      setPlaces([]);
+      setCenter(null);
+      setUsedFallback(false);
+      setLoading(false);
       return;
     }
 
@@ -53,11 +61,18 @@ export function useNearbySearch({ googleProvider, sampleProvider }: UseNearbySea
 
     try {
       const result = await googleProvider.search(nextAddress, settings);
+      if (!isCurrentRequest()) {
+        return;
+      }
       setCenter(result.center);
       setPlaces(result.places);
       setUsedFallback(false);
       setNotice(result.message ?? null);
     } catch (unknownError) {
+      if (!isCurrentRequest()) {
+        return;
+      }
+
       if (unknownError instanceof PlaceProviderError && unknownError.reason === 'geocode-failed') {
         setError('Không xác định được địa chỉ này');
         setPlaces([]);
@@ -67,20 +82,35 @@ export function useNearbySearch({ googleProvider, sampleProvider }: UseNearbySea
       }
 
       if (unknownError instanceof PlaceProviderError && FALLBACK_REASONS.has(unknownError.reason)) {
-        const fallback = await sampleProvider.search(nextAddress, settings);
-        setCenter(fallback.center);
-        setPlaces(fallback.places);
-        setUsedFallback(true);
-        setNotice(fallback.message ?? 'Đang dùng dữ liệu mẫu vì chưa cấu hình Google Maps API');
+        try {
+          const fallback = await sampleProvider.search(nextAddress, settings);
+          if (!isCurrentRequest()) {
+            return;
+          }
+          setCenter(fallback.center);
+          setPlaces(fallback.places);
+          setUsedFallback(true);
+          setNotice(fallback.message ?? 'Đang dùng dữ liệu mẫu vì chưa cấu hình Google Maps API');
+        } catch {
+          if (!isCurrentRequest()) {
+            return;
+          }
+          setError(GENERIC_SEARCH_ERROR);
+          setPlaces([]);
+          setCenter(null);
+          setUsedFallback(false);
+        }
         return;
       }
 
-      setError('Không thể tìm tiện ích lúc này. Vui lòng thử lại.');
+      setError(GENERIC_SEARCH_ERROR);
       setPlaces([]);
       setCenter(null);
       setUsedFallback(false);
     } finally {
-      setLoading(false);
+      if (isCurrentRequest()) {
+        setLoading(false);
+      }
     }
   }
 
