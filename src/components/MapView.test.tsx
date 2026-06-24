@@ -1,8 +1,15 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Coordinate, Place } from '../domain/amenities';
+import { loadGoogleMaps } from '../providers/googleMapsLoader';
 import { MapView } from './MapView';
+
+vi.mock('../providers/googleMapsLoader', () => ({
+  loadGoogleMaps: vi.fn(),
+}));
+
+const mockLoadGoogleMaps = vi.mocked(loadGoogleMaps);
 
 const center: Coordinate = { lat: 10.776889, lng: 106.700806 };
 
@@ -17,6 +24,37 @@ const samplePlace: Place = {
   directionsUrl: 'https://www.google.com/maps/dir/?api=1&origin=10,106&destination=10,106',
   source: 'sample',
 };
+
+function createFakeGoogleMaps() {
+  const listenerRemove = vi.fn();
+  const markerSetMap = vi.fn();
+  const markerAddListener = vi.fn(() => ({ remove: listenerRemove }));
+  const mapConstructor = vi.fn();
+  const markerConstructor = vi.fn(() => ({
+    addListener: markerAddListener,
+    setMap: markerSetMap,
+  }));
+
+  return {
+    googleMaps: {
+      maps: {
+        Map: mapConstructor,
+        Marker: markerConstructor,
+        SymbolPath: { CIRCLE: 'circle' },
+      },
+    } as unknown as typeof google,
+    mapConstructor,
+    markerConstructor,
+    markerAddListener,
+    markerSetMap,
+    listenerRemove,
+  };
+}
+
+afterEach(() => {
+  vi.clearAllMocks();
+  delete (window as typeof window & { gm_authFailure?: () => void }).gm_authFailure;
+});
 
 describe('MapView', () => {
   it('shows an empty prompt before search when no center exists', () => {
@@ -49,6 +87,20 @@ describe('MapView', () => {
     expect(screen.getByTitle('Nhà hàng Ngon')).toHaveAttribute('type', 'button');
   });
 
+  it('marks the selected fallback marker for assistive technology', () => {
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[samplePlace]}
+        selectedPlaceId={samplePlace.id}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTitle('Nhà hàng Ngon')).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('selects a fallback marker with its place', async () => {
     const user = userEvent.setup();
     const onSelectPlace = vi.fn();
@@ -66,5 +118,57 @@ describe('MapView', () => {
     await user.click(screen.getByTitle('Nhà hàng Ngon'));
 
     expect(onSelectPlace).toHaveBeenCalledWith(samplePlace);
+  });
+
+  it('falls back to the illustrative map when Google auth fails', async () => {
+    mockLoadGoogleMaps.mockReturnValue(new Promise(() => undefined));
+
+    render(
+      <MapView
+        apiKey="bad-key"
+        center={center}
+        places={[samplePlace]}
+        selectedPlaceId={null}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    act(() => {
+      (window as typeof window & { gm_authFailure: () => void }).gm_authFailure();
+    });
+
+    expect(screen.getByText('Bản đồ minh hoạ')).toBeInTheDocument();
+  });
+
+  it('keeps the same Google map instance when only selection changes', async () => {
+    const { googleMaps, mapConstructor, markerConstructor } = createFakeGoogleMaps();
+    mockLoadGoogleMaps.mockResolvedValue(googleMaps);
+
+    const { rerender } = render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        selectedPlaceId={null}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+    expect(markerConstructor).toHaveBeenCalledTimes(2);
+
+    rerender(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        selectedPlaceId={samplePlace.id}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(4));
+    expect(mockLoadGoogleMaps).toHaveBeenCalledTimes(1);
+    expect(mapConstructor).toHaveBeenCalledTimes(1);
   });
 });

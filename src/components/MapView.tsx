@@ -103,7 +103,11 @@ function buildGoogleMarkerIcon(googleMaps: typeof google, color: string, isSelec
 
 export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
+  const googleApiRef = useRef<typeof google | null>(null);
+  const googleMapRef = useRef<google.maps.Map | null>(null);
+  const activeApiKeyRef = useRef<string | null>(null);
   const [googleMapsFailed, setGoogleMapsFailed] = useState(false);
+  const [googleMapReadyVersion, setGoogleMapReadyVersion] = useState(0);
   const hasApiKey = apiKey.trim().length > 0;
 
   const fallbackMarkers = useMemo(() => {
@@ -115,7 +119,36 @@ export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace
   }, [center, places]);
 
   useEffect(() => {
+    if (!hasApiKey) {
+      return undefined;
+    }
+
+    const windowWithAuthCallback = window as typeof window & { gm_authFailure?: () => void };
+    const previousAuthFailure = windowWithAuthCallback.gm_authFailure;
+    const handleAuthFailure = () => {
+      setGoogleMapsFailed(true);
+      previousAuthFailure?.();
+    };
+
+    windowWithAuthCallback.gm_authFailure = handleAuthFailure;
+
+    return () => {
+      if (windowWithAuthCallback.gm_authFailure === handleAuthFailure) {
+        if (previousAuthFailure) {
+          windowWithAuthCallback.gm_authFailure = previousAuthFailure;
+        } else {
+          delete windowWithAuthCallback.gm_authFailure;
+        }
+      }
+    };
+  }, [hasApiKey]);
+
+  useEffect(() => {
     setGoogleMapsFailed(false);
+    googleApiRef.current = null;
+    googleMapRef.current = null;
+    activeApiKeyRef.current = null;
+    setGoogleMapReadyVersion((version) => version + 1);
   }, [apiKey, center?.lat, center?.lng]);
 
   useEffect(() => {
@@ -123,12 +156,18 @@ export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace
       return undefined;
     }
 
+    const currentCenter = center;
     let isMounted = true;
-    const markers: google.maps.Marker[] = [];
-    const listeners: google.maps.MapsEventListener[] = [];
 
-    loadGoogleMaps(apiKey)
-      .then((googleMaps) => {
+    async function createGoogleMap() {
+      try {
+        if (activeApiKeyRef.current !== apiKey) {
+          googleApiRef.current = null;
+          googleMapRef.current = null;
+          activeApiKeyRef.current = apiKey;
+        }
+
+        const googleMaps = googleApiRef.current ?? (await loadGoogleMaps(apiKey));
         if (!isMounted || !mapRef.current) {
           return;
         }
@@ -138,50 +177,75 @@ export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace
           return;
         }
 
-        const map = new googleMaps.maps.Map(mapRef.current, {
-          center,
-          zoom: 15,
-          disableDefaultUI: true,
-          zoomControl: true,
-          fullscreenControl: true,
-          clickableIcons: false,
-        });
+        googleApiRef.current = googleMaps;
 
-        markers.push(
-          new googleMaps.maps.Marker({
-            map,
-            position: center,
-            title: 'Vị trí đã tìm',
-            zIndex: 20,
-          }),
-        );
-
-        places.forEach((place) => {
-          const isSelected = selectedPlaceId === place.id;
-          const marker = new googleMaps.maps.Marker({
-            map,
-            position: place.location,
-            title: place.name,
-            icon: buildGoogleMarkerIcon(googleMaps, AMENITY_COLORS[place.category], isSelected),
-            zIndex: isSelected ? 30 : 10,
+        if (googleMapRef.current) {
+          googleMapRef.current.setCenter?.(currentCenter);
+        } else {
+          googleMapRef.current = new googleMaps.maps.Map(mapRef.current, {
+            center: currentCenter,
+            zoom: 15,
+            disableDefaultUI: true,
+            zoomControl: true,
+            fullscreenControl: true,
+            clickableIcons: false,
           });
+        }
 
-          listeners.push(marker.addListener('click', () => onSelectPlace(place)));
-          markers.push(marker);
-        });
-      })
-      .catch(() => {
+        setGoogleMapReadyVersion((version) => version + 1);
+      } catch {
         if (isMounted) {
           setGoogleMapsFailed(true);
         }
-      });
+      }
+    }
+
+    void createGoogleMap();
 
     return () => {
       isMounted = false;
+    };
+  }, [apiKey, center, googleMapsFailed, hasApiKey]);
+
+  useEffect(() => {
+    const googleMaps = googleApiRef.current;
+    const map = googleMapRef.current;
+
+    if (!center || !hasApiKey || googleMapsFailed || !googleMaps || !map) {
+      return undefined;
+    }
+
+    const markers: google.maps.Marker[] = [];
+    const listeners: google.maps.MapsEventListener[] = [];
+
+    markers.push(
+      new googleMaps.maps.Marker({
+        map,
+        position: center,
+        title: 'Vị trí đã tìm',
+        zIndex: 20,
+      }),
+    );
+
+    places.forEach((place) => {
+      const isSelected = selectedPlaceId === place.id;
+      const marker = new googleMaps.maps.Marker({
+        map,
+        position: place.location,
+        title: place.name,
+        icon: buildGoogleMarkerIcon(googleMaps, AMENITY_COLORS[place.category], isSelected),
+        zIndex: isSelected ? 30 : 10,
+      });
+
+      listeners.push(marker.addListener('click', () => onSelectPlace(place)));
+      markers.push(marker);
+    });
+
+    return () => {
       listeners.forEach((listener) => listener.remove());
       markers.forEach((marker) => marker.setMap(null));
     };
-  }, [apiKey, center, googleMapsFailed, hasApiKey, onSelectPlace, places, selectedPlaceId]);
+  }, [center, googleMapReadyVersion, googleMapsFailed, hasApiKey, onSelectPlace, places, selectedPlaceId]);
 
   if (!center) {
     return (
@@ -208,6 +272,7 @@ export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace
             type="button"
             title={place.name}
             aria-label={`Chọn ${place.name}`}
+            aria-pressed={isSelected}
             className={`fallback-place-marker ${isSelected ? 'is-selected' : ''}`}
             onClick={() => onSelectPlace(place)}
             style={{
