@@ -1,0 +1,65 @@
+import { ExternalLink, MapPinned } from 'lucide-react';
+import { AMENITY_COLORS, AMENITY_LABELS, type AmenityCategory, type Place } from '../domain/amenities';
+import { formatDistance } from '../domain/geo';
+import type { PlacesByCategory } from '../domain/placeNormalizer';
+
+type ResultsPanelProps = {
+  groupedPlaces: PlacesByCategory;
+  enabledCategories: AmenityCategory[];
+  selectedPlaceId: string | null;
+  onSelectPlace: (place: Place) => void;
+};
+
+export function ResultsPanel({ groupedPlaces, enabledCategories, selectedPlaceId, onSelectPlace }: ResultsPanelProps) {
+  return (
+    <section className="results-panel" aria-label="Kết quả gần địa điểm">
+      {enabledCategories.map((category) => (
+        <div className="result-group" key={category}>
+          <h2>
+            <span className="group-dot" style={{ background: AMENITY_COLORS[category] }} />
+            {AMENITY_LABELS[category]}
+          </h2>
+          {groupedPlaces[category].length === 0 ? (
+            <p className="empty-state">Chưa có kết quả trong bán kính này.</p>
+          ) : (
+            <div className="result-card-list">
+              {groupedPlaces[category].map((place) => (
+                <article
+                  className={`result-card ${selectedPlaceId === place.id ? 'is-selected' : ''}`}
+                  key={place.id}
+                  onClick={() => onSelectPlace(place)}
+                >
+                  <div>
+                    <h3>{place.name}</h3>
+                    <p>{place.address}</p>
+                    <strong>{formatDistance(place.distanceMeters)}</strong>
+                  </div>
+                  <div className="result-actions">
+                    <a
+                      href={place.mapsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <ExternalLink size={14} />
+                      Mở Maps
+                    </a>
+                    <a
+                      href={place.directionsUrl}
+                      target="_blank"
+                      rel="noreferrer"
+                      onClick={(event) => event.stopPropagation()}
+                    >
+                      <MapPinned size={14} />
+                      Chỉ đường
+                    </a>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
