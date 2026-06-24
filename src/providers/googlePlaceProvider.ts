@@ -27,6 +27,13 @@ function statusToReason(status: string): PlaceProviderError['reason'] {
   return 'network';
 }
 
+function geocodeStatusToReason(status: string): PlaceProviderError['reason'] {
+  if (status === 'ZERO_RESULTS') {
+    return 'geocode-failed';
+  }
+  return statusToReason(status);
+}
+
 export class GooglePlaceProvider implements PlaceProvider {
   constructor(private readonly apiKey: string | undefined) {}
 
@@ -35,7 +42,14 @@ export class GooglePlaceProvider implements PlaceProvider {
       throw new PlaceProviderError('Missing Google Maps API key', 'missing-key');
     }
 
-    const google = await loadGoogleMaps(this.apiKey);
+    let google: typeof window.google;
+    try {
+      google = await loadGoogleMaps(this.apiKey);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Google Maps failed to load';
+      throw new PlaceProviderError(message, 'network');
+    }
+
     const center = await this.geocodeAddress(google, address);
     const rawPlaces = await this.searchNearby(google, center, settings);
 
@@ -52,7 +66,12 @@ export class GooglePlaceProvider implements PlaceProvider {
     return new Promise((resolve, reject) => {
       geocoder.geocode({ address, region: 'VN' }, (results, status) => {
         const location = results?.[0]?.geometry?.location;
-        if (status !== 'OK' || !location) {
+        if (status !== 'OK') {
+          reject(new PlaceProviderError(`Google Geocoder error: ${status}`, geocodeStatusToReason(String(status))));
+          return;
+        }
+
+        if (!location) {
           reject(new PlaceProviderError('Không xác định được địa chỉ này', 'geocode-failed'));
           return;
         }

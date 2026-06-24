@@ -86,6 +86,15 @@ describe('GooglePlaceProvider', () => {
       category: 'school',
       source: 'google',
     });
+    expect(geocode).toHaveBeenCalledWith({ address: 'Quận 1', region: 'VN' }, expect.any(Function));
+    expect(nearbySearch).toHaveBeenCalledWith(
+      {
+        location: { lat: 10.776889, lng: 106.700806 },
+        radius: 5000,
+        type: 'school',
+      },
+      expect.any(Function),
+    );
   });
 
   it('throws geocode-failed when Google cannot resolve the address', async () => {
@@ -108,6 +117,93 @@ describe('GooglePlaceProvider', () => {
 
     await expect(provider.search('unknown', DEFAULT_SETTINGS)).rejects.toMatchObject({
       reason: 'geocode-failed',
+    });
+  });
+
+  it('wraps loader failures as network provider errors', async () => {
+    loadGoogleMapsMock.mockRejectedValue(new Error('Google script failed'));
+
+    const provider = new GooglePlaceProvider('key');
+
+    await expect(provider.search('Quận 1', DEFAULT_SETTINGS)).rejects.toMatchObject({
+      name: 'PlaceProviderError',
+      reason: 'network',
+    });
+  });
+
+  it.each([
+    ['OVER_QUERY_LIMIT', 'quota'],
+    ['REQUEST_DENIED', 'permission'],
+    ['UNKNOWN_ERROR', 'network'],
+    ['ERROR', 'network'],
+  ])('maps geocoder %s to %s', async (status, reason) => {
+    loadGoogleMapsMock.mockResolvedValue({
+      maps: {
+        Geocoder: vi.fn(() => ({
+          geocode: vi.fn((_request, callback) => callback([], status)),
+        })),
+        places: {
+          PlacesService: vi.fn(),
+          PlacesServiceStatus: {
+            OK: 'OK',
+            ZERO_RESULTS: 'ZERO_RESULTS',
+          },
+        },
+      },
+    });
+
+    const provider = new GooglePlaceProvider('key');
+
+    await expect(provider.search('Quận 1', DEFAULT_SETTINGS)).rejects.toMatchObject({
+      reason,
+    });
+  });
+
+  it.each([
+    ['OVER_QUERY_LIMIT', 'quota'],
+    ['REQUEST_DENIED', 'permission'],
+    ['UNKNOWN_ERROR', 'network'],
+  ])('maps nearby search %s to %s', async (status, reason) => {
+    loadGoogleMapsMock.mockResolvedValue({
+      maps: {
+        Geocoder: vi.fn(() => ({
+          geocode: vi.fn((_request, callback) =>
+            callback(
+              [
+                {
+                  geometry: {
+                    location: {
+                      lat: () => 10.776889,
+                      lng: () => 106.700806,
+                    },
+                  },
+                },
+              ],
+              'OK',
+            ),
+          ),
+        })),
+        places: {
+          PlacesService: vi.fn(() => ({
+            nearbySearch: vi.fn((_request, callback) => callback([], status)),
+          })),
+          PlacesServiceStatus: {
+            OK: 'OK',
+            ZERO_RESULTS: 'ZERO_RESULTS',
+          },
+        },
+      },
+    });
+
+    const provider = new GooglePlaceProvider('key');
+
+    await expect(
+      provider.search('Quận 1', {
+        ...DEFAULT_SETTINGS,
+        enabledCategories: ['school'],
+      }),
+    ).rejects.toMatchObject({
+      reason,
     });
   });
 });
