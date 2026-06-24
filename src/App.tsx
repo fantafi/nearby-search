@@ -1,10 +1,10 @@
 import { SlidersHorizontal } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { MapView } from './components/MapView';
 import { ResultsPanel } from './components/ResultsPanel';
 import { SearchBar } from './components/SearchBar';
 import { SettingsPanel } from './components/SettingsPanel';
-import { AMENITY_LABELS, type Place } from './domain/amenities';
+import { AMENITY_LABELS, DEFAULT_SETTINGS, type Place, type SearchSettings } from './domain/amenities';
 import { useNearbySearch } from './hooks/useNearbySearch';
 import { GooglePlaceProvider } from './providers/googlePlaceProvider';
 import { SamplePlaceProvider } from './providers/sampleProvider';
@@ -15,12 +15,17 @@ type ViteImportMeta = ImportMeta & {
   };
 };
 
-const googleMapsApiKey = (import.meta as ViteImportMeta).env.VITE_GOOGLE_MAPS_API_KEY ?? '';
+function getGoogleMapsApiKey() {
+  return (import.meta as ViteImportMeta).env.VITE_GOOGLE_MAPS_API_KEY ?? '';
+}
 
 export default function App() {
+  const googleMapsApiKey = getGoogleMapsApiKey();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
-  const googleProvider = useMemo(() => new GooglePlaceProvider(googleMapsApiKey), []);
+  const [resultSettings, setResultSettings] = useState<SearchSettings>(DEFAULT_SETTINGS);
+  const searchRunId = useRef(0);
+  const googleProvider = useMemo(() => new GooglePlaceProvider(googleMapsApiKey), [googleMapsApiKey]);
   const sampleProvider = useMemo(() => new SamplePlaceProvider(), []);
   const searchState = useNearbySearch({ googleProvider, sampleProvider });
   const selectedPlaceId = selectedPlace?.id ?? null;
@@ -28,8 +33,15 @@ export default function App() {
   const settingsSummary = `${enabledCount} nhóm tiện ích · ${searchState.settings.radiusKm} km · tối đa ${searchState.settings.maxResultsPerCategory} kết quả/nhóm`;
 
   const handleSearch = useCallback(() => {
+    const submittedSettings = searchState.settings;
+    const runId = searchRunId.current + 1;
+    searchRunId.current = runId;
     setSelectedPlace(null);
-    void searchState.search();
+    void searchState.search().finally(() => {
+      if (searchRunId.current === runId) {
+        setResultSettings(submittedSettings);
+      }
+    });
   }, [searchState]);
 
   const handleSelectPlace = useCallback((place: Place) => {
@@ -60,6 +72,7 @@ export default function App() {
             onClick={() => setSettingsOpen((isOpen) => !isOpen)}
           >
             <SlidersHorizontal size={18} aria-hidden="true" />
+            <span className="sr-only">Cài đặt tìm kiếm: </span>
             <span>{settingsSummary}</span>
           </button>
 
@@ -98,7 +111,7 @@ export default function App() {
       <section className="results-column">
         <ResultsPanel
           groupedPlaces={searchState.groupedPlaces}
-          enabledCategories={searchState.settings.enabledCategories}
+          enabledCategories={resultSettings.enabledCategories}
           selectedPlaceId={selectedPlaceId}
           onSelectPlace={handleSelectPlace}
         />
