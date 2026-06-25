@@ -1,10 +1,12 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { MapPin, Settings } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { MapView } from './components/MapView';
+import { QuickFilters } from './components/QuickFilters';
 import { ResultsPanel } from './components/ResultsPanel';
 import { SearchBar } from './components/SearchBar';
 import { SettingsPanel } from './components/SettingsPanel';
-import { AMENITY_LABELS, DEFAULT_SETTINGS, type Place, type SearchSettings } from './domain/amenities';
+import { DEFAULT_SETTINGS, type Place, type SearchSettings } from './domain/amenities';
+import { groupPlacesByCategory } from './domain/placeNormalizer';
 import { useNearbySearch } from './hooks/useNearbySearch';
 import { GooglePlaceProvider } from './providers/googlePlaceProvider';
 import { SamplePlaceProvider } from './providers/sampleProvider';
@@ -28,9 +30,23 @@ export default function App() {
   const googleProvider = useMemo(() => new GooglePlaceProvider(googleMapsApiKey), [googleMapsApiKey]);
   const sampleProvider = useMemo(() => new SamplePlaceProvider(), []);
   const searchState = useNearbySearch({ googleProvider, sampleProvider });
-  const selectedPlaceId = selectedPlace?.id ?? null;
-  const enabledCount = searchState.settings.enabledCategories.length;
-  const settingsSummary = `${enabledCount} nhóm tiện ích · ${searchState.settings.radiusKm} km · tối đa ${searchState.settings.maxResultsPerCategory} kết quả/nhóm`;
+
+  const visiblePlaces = useMemo(() => {
+    const enabledCategories = new Set(searchState.settings.enabledCategories);
+    const radiusMeters = searchState.settings.radiusKm * 1000;
+
+    return searchState.places.filter(
+      (place) => enabledCategories.has(place.category) && place.distanceMeters <= radiusMeters,
+    );
+  }, [searchState.places, searchState.settings.enabledCategories, searchState.settings.radiusKm]);
+
+  const visibleGroupedPlaces = useMemo(() => groupPlacesByCategory(visiblePlaces), [visiblePlaces]);
+  const selectedPlaceId =
+    selectedPlace && visiblePlaces.some((place) => place.id === selectedPlace.id) ? selectedPlace.id : null;
+  const radiusRefreshNeeded =
+    searchState.center !== null &&
+    searchState.places.length > 0 &&
+    searchState.settings.radiusKm > resultSettings.radiusKm;
 
   const handleSearch = useCallback(() => {
     const submittedSettings = searchState.settings;
@@ -52,7 +68,20 @@ export default function App() {
     <main className="app-shell">
       <section className="control-column" aria-labelledby="app-title">
         <header className="app-header">
-          <h1 id="app-title">Tiện ích quanh địa điểm</h1>
+          <div className="brand-lockup">
+            <MapPin size={22} aria-hidden="true" />
+            <h1 id="app-title">Tiện ích quanh địa điểm</h1>
+          </div>
+          <button
+            type="button"
+            className="settings-icon-button"
+            aria-label="Mở cài đặt"
+            aria-expanded={settingsOpen}
+            aria-controls="settings-panel-content"
+            onClick={() => setSettingsOpen((isOpen) => !isOpen)}
+          >
+            <Settings size={20} aria-hidden="true" />
+          </button>
         </header>
 
         <SearchBar
@@ -63,19 +92,14 @@ export default function App() {
           onSubmit={handleSearch}
         />
 
-        <div className="settings-collapsible">
-          <button
-            type="button"
-            className="settings-summary-button"
-            aria-expanded={settingsOpen}
-            aria-controls="settings-panel-content"
-            onClick={() => setSettingsOpen((isOpen) => !isOpen)}
-          >
-            <SlidersHorizontal size={18} aria-hidden="true" />
-            <span className="sr-only">Cài đặt tìm kiếm: </span>
-            <span>{settingsSummary}</span>
-          </button>
+        <QuickFilters
+          settings={searchState.settings}
+          resultCount={visiblePlaces.length}
+          radiusRefreshNeeded={radiusRefreshNeeded}
+          onChange={searchState.updateSettings}
+        />
 
+        <div className="settings-collapsible">
           {settingsOpen ? (
             <div id="settings-panel-content" className="settings-panel-content">
               <SettingsPanel settings={searchState.settings} onChange={searchState.updateSettings} />
@@ -88,30 +112,29 @@ export default function App() {
             {searchState.notice}
           </div>
         ) : null}
-
-        <ul className="amenity-chip-list" aria-label="Nhóm tiện ích đang bật">
-          {searchState.settings.enabledCategories.map((category) => (
-            <li className="amenity-chip" key={category}>
-              {AMENITY_LABELS[category]}
-            </li>
-          ))}
-        </ul>
       </section>
 
       <section className="map-column" aria-label="Bản đồ và vị trí">
         <MapView
           apiKey={googleMapsApiKey}
           center={searchState.center}
-          places={searchState.places}
+          places={visiblePlaces}
+          radiusKm={searchState.settings.radiusKm}
           selectedPlaceId={selectedPlaceId}
           onSelectPlace={handleSelectPlace}
         />
       </section>
 
       <section className="results-column">
+        <div className="result-summary-strip" role="status">
+          <span>
+            {visiblePlaces.length} địa điểm trong bán kính {searchState.settings.radiusKm} km
+          </span>
+          {searchState.usedFallback ? <span className="summary-pill">Dữ liệu mẫu</span> : null}
+        </div>
         <ResultsPanel
-          groupedPlaces={searchState.groupedPlaces}
-          enabledCategories={resultSettings.enabledCategories}
+          groupedPlaces={visibleGroupedPlaces}
+          enabledCategories={searchState.settings.enabledCategories}
           selectedPlaceId={selectedPlaceId}
           onSelectPlace={handleSelectPlace}
         />
