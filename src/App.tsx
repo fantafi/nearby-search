@@ -77,7 +77,7 @@ export default function App() {
   }, [categoriesAddedBeyondSubmittedSearch, searchState.settings.enabledCategories, submittedCategories]);
   const selectedPlaceId =
     selectedPlace && visiblePlaces.some((place) => place.id === selectedPlace.id) ? selectedPlace.id : null;
-  const radiusRefreshNeeded =
+  const searchRefreshNeeded =
     searchState.center !== null &&
     (searchState.settings.radiusKm > resultSettings.radiusKm ||
       searchState.settings.maxResultsPerCategory > resultSettings.maxResultsPerCategory ||
@@ -130,7 +130,7 @@ export default function App() {
         <QuickFilters
           settings={searchState.settings}
           resultCount={visiblePlaces.length}
-          radiusRefreshNeeded={radiusRefreshNeeded}
+          searchRefreshNeeded={searchRefreshNeeded}
           onChange={searchState.updateSettings}
         />
 

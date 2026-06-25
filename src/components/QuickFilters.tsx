@@ -3,7 +3,7 @@ import { AMENITY_LABELS, AMENITY_ORDER, type AmenityCategory, type SearchSetting
 type QuickFiltersProps = {
   settings: SearchSettings;
   resultCount: number;
-  radiusRefreshNeeded: boolean;
+  searchRefreshNeeded: boolean;
   onChange: (settings: SearchSettings) => void;
 };
 
@@ -13,7 +13,7 @@ function classNames(...names: Array<string | false>) {
   return names.filter(Boolean).join(' ');
 }
 
-export function QuickFilters({ settings, resultCount, radiusRefreshNeeded, onChange }: QuickFiltersProps) {
+export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onChange }: QuickFiltersProps) {
   const allCategoriesEnabled = AMENITY_ORDER.every((category) => settings.enabledCategories.includes(category));
   const summary = `${settings.radiusKm} km · ${settings.maxResultsPerCategory}/nhóm · ${resultCount} điểm`;
 
@@ -76,8 +76,8 @@ export function QuickFilters({ settings, resultCount, radiusRefreshNeeded, onCha
         })}
       </div>
 
-      {radiusRefreshNeeded ? (
-        <p className="filter-refresh-hint">Tìm lại để cập nhật bán kính {settings.radiusKm} km.</p>
+      {searchRefreshNeeded ? (
+        <p className="filter-refresh-hint">Tìm lại để cập nhật tiêu chí tìm kiếm.</p>
       ) : null}
     </section>
   );

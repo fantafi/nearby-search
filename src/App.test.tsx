@@ -110,7 +110,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: '10 km' }));
 
-    expect(screen.getByText('Tìm lại để cập nhật bán kính 10 km.')).toBeInTheDocument();
+    expect(screen.getByText('Tìm lại để cập nhật tiêu chí tìm kiếm.')).toBeInTheDocument();
   });
 
   it('shows a refresh hint when enabling a category that was not included in submitted results', async () => {
@@ -127,7 +127,7 @@ describe('App', () => {
 
     await user.click(screen.getByRole('button', { name: 'Nhà hàng, quán ăn' }));
 
-    expect(screen.getByText('Tìm lại để cập nhật bán kính 5 km.')).toBeInTheDocument();
+    expect(screen.getByText('Tìm lại để cập nhật tiêu chí tìm kiếm.')).toBeInTheDocument();
 
     const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
     expect(within(resultsPanel).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument();
@@ -146,7 +146,7 @@ describe('App', () => {
 
     await user.selectOptions(screen.getByLabelText('Số kết quả mỗi nhóm'), '10');
 
-    expect(screen.getByText('Tìm lại để cập nhật bán kính 5 km.')).toBeInTheDocument();
+    expect(screen.getByText('Tìm lại để cập nhật tiêu chí tìm kiếm.')).toBeInTheDocument();
   });
 
   it('limits visible results by the current max results per category', async () => {

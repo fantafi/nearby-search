@@ -10,7 +10,7 @@ function renderQuickFilters(settings: SearchSettings = DEFAULT_SETTINGS) {
     <QuickFilters
       settings={settings}
       resultCount={6}
-      radiusRefreshNeeded={false}
+      searchRefreshNeeded={false}
       onChange={onChange}
     />,
   );
@@ -95,11 +95,11 @@ describe('QuickFilters', () => {
       <QuickFilters
         settings={{ ...DEFAULT_SETTINGS, radiusKm: 10 }}
         resultCount={6}
-        radiusRefreshNeeded
+        searchRefreshNeeded
         onChange={() => undefined}
       />,
     );
 
-    expect(screen.getByText('Tìm lại để cập nhật bán kính 10 km.')).toBeInTheDocument();
+    expect(screen.getByText('Tìm lại để cập nhật tiêu chí tìm kiếm.')).toBeInTheDocument();
   });
 });
