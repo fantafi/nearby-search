@@ -67,35 +67,6 @@ const mapToolbarStyle: CSSProperties = {
   pointerEvents: 'none',
 };
 
-const fallbackLabelStyle: CSSProperties = {
-  margin: 0,
-  padding: '6px 10px',
-  borderRadius: 999,
-  background: 'rgba(255, 255, 255, 0.92)',
-  color: '#0f172a',
-  fontSize: 13,
-  fontWeight: 700,
-  boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
-};
-
-const mapPillsStyle: CSSProperties = {
-  display: 'flex',
-  flexWrap: 'wrap',
-  justifyContent: 'flex-end',
-  gap: 8,
-};
-
-const mapPillStyle: CSSProperties = {
-  padding: '6px 10px',
-  borderRadius: 999,
-  background: 'rgba(255, 255, 255, 0.92)',
-  color: '#0f172a',
-  fontSize: 13,
-  fontWeight: 700,
-  lineHeight: 1.2,
-  boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
-};
-
 const centerMarkerStyle: CSSProperties = {
   position: 'absolute',
   left: '50%',
@@ -300,10 +271,10 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
       <section aria-label="Bản đồ khu vực" className="map-view map-view-google" style={mapCanvasStyle}>
         <div ref={mapRef} className="google-map-canvas" style={googleMapCanvasStyle} />
         <div className="map-toolbar" style={mapToolbarStyle}>
-          <p style={fallbackLabelStyle}>Google Map</p>
-          <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ" style={mapPillsStyle}>
-            <span style={mapPillStyle}>{formatPointCount(places.length)}</span>
-            <span style={mapPillStyle}>{radiusKm} km</span>
+          <p>Google Map</p>
+          <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ">
+            <span>{formatPointCount(places.length)}</span>
+            <span>{radiusKm} km</span>
           </div>
         </div>
       </section>
@@ -313,10 +284,10 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
   return (
     <section aria-label="Bản đồ minh hoạ" className="map-view map-view-fallback" style={fallbackPanelStyle}>
       <div className="map-toolbar" style={mapToolbarStyle}>
-        <p style={fallbackLabelStyle}>Bản đồ minh hoạ</p>
-        <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ" style={mapPillsStyle}>
-          <span style={mapPillStyle}>{formatPointCount(places.length)}</span>
-          <span style={mapPillStyle}>{radiusKm} km</span>
+        <p>Bản đồ minh hoạ</p>
+        <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ">
+          <span>{formatPointCount(places.length)}</span>
+          <span>{radiusKm} km</span>
         </div>
       </div>
       <span className="fallback-center-marker" title="Vị trí đã tìm" style={centerMarkerStyle} />
