@@ -63,6 +63,7 @@ describe('MapView', () => {
         apiKey=""
         center={null}
         places={[]}
+        radiusKm={5}
         selectedPlaceId={null}
         onSelectPlace={() => undefined}
       />,
@@ -78,6 +79,7 @@ describe('MapView', () => {
         apiKey=""
         center={center}
         places={[samplePlace]}
+        radiusKm={5}
         selectedPlaceId={null}
         onSelectPlace={() => undefined}
       />,
@@ -87,12 +89,29 @@ describe('MapView', () => {
     expect(screen.getByTitle('Nhà hàng Ngon')).toHaveAttribute('type', 'button');
   });
 
+  it('shows fallback map count and radius chrome', () => {
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlaceId={null}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText('1 điểm')).toBeInTheDocument();
+    expect(screen.getByText('5 km')).toBeInTheDocument();
+  });
+
   it('marks the selected fallback marker for assistive technology', () => {
     render(
       <MapView
         apiKey=""
         center={center}
         places={[samplePlace]}
+        radiusKm={5}
         selectedPlaceId={samplePlace.id}
         onSelectPlace={() => undefined}
       />,
@@ -110,6 +129,7 @@ describe('MapView', () => {
         apiKey=""
         center={center}
         places={[samplePlace]}
+        radiusKm={5}
         selectedPlaceId={null}
         onSelectPlace={onSelectPlace}
       />,
@@ -128,6 +148,7 @@ describe('MapView', () => {
         apiKey="bad-key"
         center={center}
         places={[samplePlace]}
+        radiusKm={5}
         selectedPlaceId={null}
         onSelectPlace={() => undefined}
       />,
@@ -149,6 +170,7 @@ describe('MapView', () => {
         apiKey="valid-key"
         center={center}
         places={[samplePlace]}
+        radiusKm={5}
         selectedPlaceId={null}
         onSelectPlace={() => undefined}
       />,
@@ -162,6 +184,7 @@ describe('MapView', () => {
         apiKey="valid-key"
         center={center}
         places={[samplePlace]}
+        radiusKm={5}
         selectedPlaceId={samplePlace.id}
         onSelectPlace={() => undefined}
       />,

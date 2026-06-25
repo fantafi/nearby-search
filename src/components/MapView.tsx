@@ -6,6 +6,7 @@ type MapViewProps = {
   apiKey: string;
   center: Coordinate | null;
   places: Place[];
+  radiusKm: number;
   selectedPlaceId: string | null;
   onSelectPlace: (place: Place) => void;
 };
@@ -77,6 +78,10 @@ function clamp(value: number, min: number, max: number) {
   return Math.min(Math.max(value, min), max);
 }
 
+function formatPointCount(count: number) {
+  return `${count} điểm`;
+}
+
 function buildFallbackMarkers(center: Coordinate, places: Place[]): FallbackMarker[] {
   return places.map((place, index) => {
     const jitterX = ((index % 3) - 1) * 3;
@@ -101,7 +106,7 @@ function buildGoogleMarkerIcon(googleMaps: typeof google, color: string, isSelec
   };
 }
 
-export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace }: MapViewProps) {
+export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onSelectPlace }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const googleApiRef = useRef<typeof google | null>(null);
   const googleMapRef = useRef<google.maps.Map | null>(null);
@@ -256,12 +261,29 @@ export function MapView({ apiKey, center, places, selectedPlaceId, onSelectPlace
   }
 
   if (hasApiKey && !googleMapsFailed) {
-    return <section ref={mapRef} aria-label="Bản đồ khu vực" className="map-view" style={mapCanvasStyle} />;
+    return (
+      <section aria-label="Bản đồ khu vực" className="map-view map-view-google" style={mapCanvasStyle}>
+        <div ref={mapRef} className="google-map-canvas" />
+        <div className="map-toolbar">
+          <p style={fallbackLabelStyle}>Google Map</p>
+          <div className="map-pills" aria-label="Tóm tắt bản đồ">
+            <span>{formatPointCount(places.length)}</span>
+            <span>{radiusKm} km</span>
+          </div>
+        </div>
+      </section>
+    );
   }
 
   return (
     <section aria-label="Bản đồ minh hoạ" className="map-view map-view-fallback" style={fallbackPanelStyle}>
-      <p style={fallbackLabelStyle}>Bản đồ minh hoạ</p>
+      <div className="map-toolbar">
+        <p style={fallbackLabelStyle}>Bản đồ minh hoạ</p>
+        <div className="map-pills" aria-label="Tóm tắt bản đồ">
+          <span>{formatPointCount(places.length)}</span>
+          <span>{radiusKm} km</span>
+        </div>
+      </div>
       <span className="fallback-center-marker" title="Vị trí đã tìm" style={centerMarkerStyle} />
       {fallbackMarkers.map(({ place, x, y }) => {
         const isSelected = selectedPlaceId === place.id;
