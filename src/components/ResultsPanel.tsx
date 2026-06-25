@@ -28,8 +28,11 @@ export function ResultsPanel({ groupedPlaces, enabledCategories, selectedPlaceId
               <div className="result-card-list">
                 {places.map((place) => (
                   <article className={`result-card ${selectedPlaceId === place.id ? 'is-selected' : ''}`} key={place.id}>
-                    <div>
-                      <span className="result-category-label">{AMENITY_LABELS[place.category]}</span>
+                    <div className="result-card-main">
+                      <div className="result-card-heading-row">
+                        <span className="result-category-label">{AMENITY_LABELS[place.category]}</span>
+                        <strong className="result-distance">{formatDistance(place.distanceMeters)}</strong>
+                      </div>
                       <h3>
                         <button
                           type="button"
@@ -42,7 +45,6 @@ export function ResultsPanel({ groupedPlaces, enabledCategories, selectedPlaceId
                         </button>
                       </h3>
                       <p>{place.address}</p>
-                      <strong>{formatDistance(place.distanceMeters)}</strong>
                     </div>
                     <div className="result-actions">
                       <a

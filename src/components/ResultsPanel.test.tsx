@@ -61,6 +61,25 @@ describe('ResultsPanel', () => {
     expect(onSelectPlace).toHaveBeenNthCalledWith(2, place);
   });
 
+  it('keeps selected result accessible while using modern card anatomy', () => {
+    render(
+      <ResultsPanel
+        groupedPlaces={groupPlacesByCategory([place])}
+        enabledCategories={['food']}
+        selectedPlaceId={place.id}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    const card = screen.getByRole('article');
+    expect(card).toHaveClass('is-selected');
+    expect(within(card).getByText('Nhà hàng, quán ăn')).toHaveClass('result-category-label');
+    expect(within(card).getByRole('button', { name: 'Chọn Nhà hàng Ngon' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+  });
+
   it('does not select a result when opening action links', async () => {
     const onSelectPlace = vi.fn();
     const user = userEvent.setup();
