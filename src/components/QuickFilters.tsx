@@ -28,16 +28,16 @@ export function QuickFilters({ settings, resultCount, radiusRefreshNeeded, onCha
   return (
     <section className="quick-filters" aria-label="Filter nhanh">
       <div className="quick-filter-header">
-        <h2>Filter nhanh</h2>
-        <span>{summary}</span>
+        <span>Filter nhanh</span>
+        <strong>{summary}</strong>
       </div>
 
-      <div className="quick-chip-row">
+      <div className="quick-chip-row" role="group" aria-label="Nhóm tiện ích">
         <button
           type="button"
           className={classNames('quick-chip', 'quick-chip-all', allCategoriesEnabled && 'is-active')}
           aria-pressed={allCategoriesEnabled}
-          onClick={() => onChange({ ...settings, enabledCategories: AMENITY_ORDER })}
+          onClick={() => onChange({ ...settings, enabledCategories: [...AMENITY_ORDER] })}
         >
           Tất cả
         </button>
@@ -58,7 +58,7 @@ export function QuickFilters({ settings, resultCount, radiusRefreshNeeded, onCha
         })}
       </div>
 
-      <div className="quick-radius-row">
+      <div className="quick-radius-row" role="group" aria-label="Bán kính nhanh">
         {RADIUS_OPTIONS.map((radiusKm) => {
           const isActive = settings.radiusKm === radiusKm;
 
