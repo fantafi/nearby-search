@@ -5,7 +5,7 @@ import { QuickFilters } from './components/QuickFilters';
 import { ResultsPanel } from './components/ResultsPanel';
 import { SearchBar } from './components/SearchBar';
 import { SettingsPanel } from './components/SettingsPanel';
-import { DEFAULT_SETTINGS, type Place, type SearchSettings } from './domain/amenities';
+import { DEFAULT_SETTINGS, type AmenityCategory, type Place, type SearchSettings } from './domain/amenities';
 import { groupPlacesByCategory } from './domain/placeNormalizer';
 import { useNearbySearch } from './hooks/useNearbySearch';
 import { GooglePlaceProvider } from './providers/googlePlaceProvider';
@@ -19,6 +19,19 @@ type ViteImportMeta = ImportMeta & {
 
 function getGoogleMapsApiKey() {
   return (import.meta as ViteImportMeta).env.VITE_GOOGLE_MAPS_API_KEY ?? '';
+}
+
+function limitPlacesPerCategory(places: Place[], maxResultsPerCategory: number) {
+  const counts = new Map<AmenityCategory, number>();
+
+  return places.filter((place) => {
+    const currentCount = counts.get(place.category) ?? 0;
+    if (currentCount >= maxResultsPerCategory) {
+      return false;
+    }
+    counts.set(place.category, currentCount + 1);
+    return true;
+  });
 }
 
 export default function App() {
@@ -35,18 +48,40 @@ export default function App() {
     const enabledCategories = new Set(searchState.settings.enabledCategories);
     const radiusMeters = searchState.settings.radiusKm * 1000;
 
-    return searchState.places.filter(
+    const placesInCurrentScope = searchState.places.filter(
       (place) => enabledCategories.has(place.category) && place.distanceMeters <= radiusMeters,
     );
-  }, [searchState.places, searchState.settings.enabledCategories, searchState.settings.radiusKm]);
+
+    return limitPlacesPerCategory(placesInCurrentScope, searchState.settings.maxResultsPerCategory);
+  }, [
+    searchState.places,
+    searchState.settings.enabledCategories,
+    searchState.settings.maxResultsPerCategory,
+    searchState.settings.radiusKm,
+  ]);
 
   const visibleGroupedPlaces = useMemo(() => groupPlacesByCategory(visiblePlaces), [visiblePlaces]);
+  const submittedCategories = useMemo(
+    () => new Set<AmenityCategory>(resultSettings.enabledCategories),
+    [resultSettings.enabledCategories],
+  );
+  const categoriesAddedBeyondSubmittedSearch =
+    searchState.center !== null &&
+    searchState.settings.enabledCategories.some((category) => !submittedCategories.has(category));
+  const resultsPanelCategories = useMemo(() => {
+    if (!categoriesAddedBeyondSubmittedSearch) {
+      return searchState.settings.enabledCategories;
+    }
+
+    return searchState.settings.enabledCategories.filter((category) => submittedCategories.has(category));
+  }, [categoriesAddedBeyondSubmittedSearch, searchState.settings.enabledCategories, submittedCategories]);
   const selectedPlaceId =
     selectedPlace && visiblePlaces.some((place) => place.id === selectedPlace.id) ? selectedPlace.id : null;
   const radiusRefreshNeeded =
     searchState.center !== null &&
-    searchState.places.length > 0 &&
-    searchState.settings.radiusKm > resultSettings.radiusKm;
+    (searchState.settings.radiusKm > resultSettings.radiusKm ||
+      searchState.settings.maxResultsPerCategory > resultSettings.maxResultsPerCategory ||
+      categoriesAddedBeyondSubmittedSearch);
 
   const handleSearch = useCallback(() => {
     const submittedSettings = searchState.settings;
@@ -75,7 +110,7 @@ export default function App() {
           <button
             type="button"
             className="settings-icon-button"
-            aria-label="Mở cài đặt"
+            aria-label="Cài đặt"
             aria-expanded={settingsOpen}
             aria-controls="settings-panel-content"
             onClick={() => setSettingsOpen((isOpen) => !isOpen)}
@@ -134,7 +169,7 @@ export default function App() {
         </div>
         <ResultsPanel
           groupedPlaces={visibleGroupedPlaces}
-          enabledCategories={searchState.settings.enabledCategories}
+          enabledCategories={resultsPanelCategories}
           selectedPlaceId={selectedPlaceId}
           onSelectPlace={handleSelectPlace}
         />

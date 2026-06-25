@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import type { Coordinate, Place, SearchSettings } from './domain/amenities';
 
 async function renderApp() {
   vi.resetModules();
@@ -11,8 +12,43 @@ async function renderApp() {
 }
 
 afterEach(() => {
+  vi.doUnmock('./providers/sampleProvider');
   vi.unstubAllEnvs();
 });
+
+function buildFoodPlace(id: number, center: Coordinate): Place {
+  return {
+    id: `food-${id}`,
+    name: `Quán ăn thử ${id}`,
+    category: 'food',
+    address: `${id} Pasteur, Quận 1, TP.HCM`,
+    location: { lat: center.lat + id * 0.0001, lng: center.lng },
+    distanceMeters: id * 100,
+    mapsUrl: `https://example.test/maps/${id}`,
+    directionsUrl: `https://example.test/directions/${id}`,
+    source: 'sample',
+  };
+}
+
+async function renderAppWithSamplePlaces(places: Place[]) {
+  vi.resetModules();
+  vi.stubEnv('VITE_GOOGLE_MAPS_API_KEY', '');
+  vi.doMock('./providers/sampleProvider', () => ({
+    SamplePlaceProvider: class {
+      async search(_address: string, _settings: SearchSettings) {
+        return {
+          center: { lat: 10.776889, lng: 106.700806 },
+          places,
+          usedFallback: true,
+          message: 'Đang dùng dữ liệu mẫu vì chưa cấu hình Google Maps API',
+        };
+      }
+    },
+  }));
+  const { default: App } = await import('./App');
+
+  return render(<App />);
+}
 
 describe('App', () => {
   it('renders search, settings icon, and quick filters', async () => {
@@ -20,7 +56,7 @@ describe('App', () => {
 
     expect(screen.getByRole('heading', { name: 'Tiện ích quanh địa điểm' })).toBeInTheDocument();
     expect(screen.getByLabelText('Địa chỉ')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Mở cài đặt' })).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('button', { name: 'Cài đặt' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('region', { name: 'Filter nhanh' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tất cả' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '5 km' })).toHaveAttribute('aria-pressed', 'true');
@@ -30,9 +66,9 @@ describe('App', () => {
     const user = userEvent.setup();
     await renderApp();
 
-    await user.click(screen.getByRole('button', { name: 'Mở cài đặt' }));
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
 
-    expect(screen.getByRole('button', { name: 'Mở cài đặt' })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: 'Cài đặt' })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('region', { name: 'Cài đặt tìm kiếm' })).toBeInTheDocument();
   });
 
@@ -75,5 +111,60 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: '10 km' }));
 
     expect(screen.getByText('Tìm lại để cập nhật bán kính 10 km.')).toBeInTheDocument();
+  });
+
+  it('shows a refresh hint when enabling a category that was not included in submitted results', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+
+    await user.click(screen.getByRole('button', { name: 'Trường học' }));
+    await user.click(screen.getByRole('button', { name: 'Siêu thị/chợ' }));
+    await user.click(screen.getByRole('button', { name: 'Bệnh viện' }));
+    await user.click(screen.getByRole('button', { name: 'Nhà hàng, quán ăn' }));
+    await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    expect(await screen.findByText('Công viên 30/4')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Nhà hàng, quán ăn' }));
+
+    expect(screen.getByText('Tìm lại để cập nhật bán kính 5 km.')).toBeInTheDocument();
+
+    const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
+    expect(within(resultsPanel).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument();
+    expect(within(resultsPanel).queryByText('Chưa có kết quả trong bán kính này.')).not.toBeInTheDocument();
+  });
+
+  it('shows a refresh hint when increasing max results beyond submitted results', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
+    await user.selectOptions(screen.getByLabelText('Số kết quả mỗi nhóm'), '5');
+    await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    expect(await screen.findByText('Chợ Bến Thành')).toBeInTheDocument();
+
+    await user.selectOptions(screen.getByLabelText('Số kết quả mỗi nhóm'), '10');
+
+    expect(screen.getByText('Tìm lại để cập nhật bán kính 5 km.')).toBeInTheDocument();
+  });
+
+  it('limits visible results by the current max results per category', async () => {
+    const user = userEvent.setup();
+    const center = { lat: 10.776889, lng: 106.700806 };
+    await renderAppWithSamplePlaces(Array.from({ length: 6 }, (_, index) => buildFoodPlace(index + 1, center)));
+
+    await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    expect(await screen.findByText('Quán ăn thử 6')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
+    await user.selectOptions(screen.getByLabelText('Số kết quả mỗi nhóm'), '5');
+
+    const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
+    expect(within(resultsPanel).getByText('Quán ăn thử 1')).toBeInTheDocument();
+    expect(within(resultsPanel).getByText('Quán ăn thử 5')).toBeInTheDocument();
+    expect(within(resultsPanel).queryByText('Quán ăn thử 6')).not.toBeInTheDocument();
+    expect(screen.getByText('5 địa điểm trong bán kính 5 km')).toBeInTheDocument();
   });
 });
