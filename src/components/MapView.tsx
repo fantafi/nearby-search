@@ -47,10 +47,27 @@ const mapCanvasStyle: CSSProperties = {
   width: '100%',
 };
 
-const fallbackLabelStyle: CSSProperties = {
+const googleMapCanvasStyle: CSSProperties = {
+  position: 'absolute',
+  inset: 0,
+  width: '100%',
+  height: '100%',
+};
+
+const mapToolbarStyle: CSSProperties = {
   position: 'absolute',
   top: 14,
   left: 14,
+  right: 14,
+  zIndex: 2,
+  display: 'flex',
+  alignItems: 'flex-start',
+  justifyContent: 'space-between',
+  gap: 12,
+  pointerEvents: 'none',
+};
+
+const fallbackLabelStyle: CSSProperties = {
   margin: 0,
   padding: '6px 10px',
   borderRadius: 999,
@@ -58,6 +75,24 @@ const fallbackLabelStyle: CSSProperties = {
   color: '#0f172a',
   fontSize: 13,
   fontWeight: 700,
+  boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
+};
+
+const mapPillsStyle: CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'flex-end',
+  gap: 8,
+};
+
+const mapPillStyle: CSSProperties = {
+  padding: '6px 10px',
+  borderRadius: 999,
+  background: 'rgba(255, 255, 255, 0.92)',
+  color: '#0f172a',
+  fontSize: 13,
+  fontWeight: 700,
+  lineHeight: 1.2,
   boxShadow: '0 8px 20px rgba(15, 23, 42, 0.12)',
 };
 
@@ -263,12 +298,12 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
   if (hasApiKey && !googleMapsFailed) {
     return (
       <section aria-label="Bản đồ khu vực" className="map-view map-view-google" style={mapCanvasStyle}>
-        <div ref={mapRef} className="google-map-canvas" />
-        <div className="map-toolbar">
+        <div ref={mapRef} className="google-map-canvas" style={googleMapCanvasStyle} />
+        <div className="map-toolbar" style={mapToolbarStyle}>
           <p style={fallbackLabelStyle}>Google Map</p>
-          <div className="map-pills" aria-label="Tóm tắt bản đồ">
-            <span>{formatPointCount(places.length)}</span>
-            <span>{radiusKm} km</span>
+          <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ" style={mapPillsStyle}>
+            <span style={mapPillStyle}>{formatPointCount(places.length)}</span>
+            <span style={mapPillStyle}>{radiusKm} km</span>
           </div>
         </div>
       </section>
@@ -277,11 +312,11 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
 
   return (
     <section aria-label="Bản đồ minh hoạ" className="map-view map-view-fallback" style={fallbackPanelStyle}>
-      <div className="map-toolbar">
+      <div className="map-toolbar" style={mapToolbarStyle}>
         <p style={fallbackLabelStyle}>Bản đồ minh hoạ</p>
-        <div className="map-pills" aria-label="Tóm tắt bản đồ">
-          <span>{formatPointCount(places.length)}</span>
-          <span>{radiusKm} km</span>
+        <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ" style={mapPillsStyle}>
+          <span style={mapPillStyle}>{formatPointCount(places.length)}</span>
+          <span style={mapPillStyle}>{radiusKm} km</span>
         </div>
       </div>
       <span className="fallback-center-marker" title="Vị trí đã tìm" style={centerMarkerStyle} />

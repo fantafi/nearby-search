@@ -101,8 +101,9 @@ describe('MapView', () => {
       />,
     );
 
-    expect(screen.getByText('1 điểm')).toBeInTheDocument();
-    expect(screen.getByText('5 km')).toBeInTheDocument();
+    const summary = screen.getByRole('group', { name: 'Tóm tắt bản đồ' });
+    expect(summary).toHaveTextContent('1 điểm');
+    expect(summary).toHaveTextContent('5 km');
   });
 
   it('marks the selected fallback marker for assistive technology', () => {
@@ -193,5 +194,33 @@ describe('MapView', () => {
     await waitFor(() => expect(markerConstructor).toHaveBeenCalledTimes(4));
     expect(mockLoadGoogleMaps).toHaveBeenCalledTimes(1);
     expect(mapConstructor).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders Google map chrome around a sized canvas', async () => {
+    const { googleMaps, mapConstructor } = createFakeGoogleMaps();
+    mockLoadGoogleMaps.mockResolvedValue(googleMaps);
+
+    const { container } = render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlaceId={null}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    const canvas = container.querySelector('.google-map-canvas');
+    const toolbar = container.querySelector('.map-toolbar');
+    const summary = screen.getByRole('group', { name: 'Tóm tắt bản đồ' });
+
+    expect(canvas).toBeInstanceOf(HTMLDivElement);
+    expect(canvas).toHaveStyle({ width: '100%', height: '100%' });
+    expect(toolbar).toHaveStyle({ position: 'absolute' });
+    expect(summary).toHaveTextContent('1 điểm');
+    expect(summary).toHaveTextContent('5 km');
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledWith(canvas, expect.any(Object)));
   });
 });
