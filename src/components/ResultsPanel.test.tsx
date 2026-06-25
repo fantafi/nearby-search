@@ -72,8 +72,16 @@ describe('ResultsPanel', () => {
     );
 
     const card = screen.getByRole('article');
+    const mainContent = card.querySelector('.result-card-main');
+    const headingRow = card.querySelector('.result-card-heading-row');
+    const distance = within(card).getByText('520 m');
+
     expect(card).toHaveClass('is-selected');
+    expect(mainContent).toBeInTheDocument();
+    expect(headingRow).toContainElement(within(card).getByText('Nhà hàng, quán ăn'));
+    expect(headingRow).toContainElement(distance);
     expect(within(card).getByText('Nhà hàng, quán ăn')).toHaveClass('result-category-label');
+    expect(distance).toHaveClass('result-distance');
     expect(within(card).getByRole('button', { name: 'Chọn Nhà hàng Ngon' })).toHaveAttribute(
       'aria-pressed',
       'true',
