@@ -262,10 +262,11 @@ a {
   display: grid;
   gap: 10px;
   padding: 12px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(159, 214, 205, 0.78);
   border-radius: var(--radius);
-  background: rgba(255, 255, 255, 0.86);
+  background: rgba(255, 255, 255, 0.74);
   box-shadow: var(--shadow-sm);
+  backdrop-filter: blur(14px);
 }
 
 .quick-filter-header {
@@ -275,7 +276,7 @@ a {
   gap: 10px;
   color: var(--muted-strong);
   font-size: 0.8rem;
-  font-weight: 800;
+  font-weight: 850;
   line-height: 1.2;
 }
 
@@ -284,9 +285,9 @@ a {
 }
 
 .quick-filter-header strong {
-  color: #344054;
+  color: var(--text);
   font-size: 0.78rem;
-  font-weight: 800;
+  font-weight: 850;
   text-align: right;
 }
 
@@ -302,22 +303,22 @@ a {
 .radius-chip {
   max-width: 100%;
   min-height: 32px;
-  border: 1px solid var(--border);
+  border: 1px solid rgba(159, 214, 205, 0.84);
   border-radius: 999px;
   padding: 7px 10px;
-  background: var(--surface);
+  background: rgba(255, 255, 255, 0.88);
   color: var(--muted-strong);
   font-size: 0.84rem;
-  font-weight: 800;
+  font-weight: 850;
   line-height: 1;
   white-space: normal;
   cursor: pointer;
-  box-shadow: 0 1px 1px rgba(16, 24, 40, 0.04);
+  box-shadow: 0 1px 1px rgba(21, 51, 59, 0.04);
 }
 
 .quick-chip:hover:not(:disabled),
 .radius-chip:hover:not(:disabled) {
-  border-color: #a9b8c9;
+  border-color: var(--border-strong);
   background: var(--surface-soft);
 }
 
@@ -360,9 +361,11 @@ a {
 
 .filter-refresh-hint {
   margin: 0;
-  color: #8a5a00;
+  border-left: 3px solid #e9bf45;
+  padding-left: 9px;
+  color: var(--warning);
   font-size: 0.86rem;
-  font-weight: 750;
+  font-weight: 800;
   line-height: 1.35;
 }
 
@@ -376,11 +379,12 @@ a {
 }
 
 .settings-panel-content {
-  border: 1px solid #cdd8e6;
-  border-radius: var(--radius);
+  border: 1px solid rgba(159, 214, 205, 0.86);
+  border-radius: 14px;
   background: rgba(255, 255, 255, 0.98);
   box-shadow: var(--shadow-lg);
   pointer-events: auto;
+  overflow: hidden;
 }
 
 .settings-panel {
@@ -392,9 +396,9 @@ a {
 .settings-panel label {
   display: grid;
   gap: 6px;
-  color: #344054;
+  color: var(--muted-strong);
   font-size: 0.88rem;
-  font-weight: 800;
+  font-weight: 850;
 }
 
 .settings-panel select {
@@ -418,7 +422,7 @@ a {
   border-radius: var(--radius);
   padding: 8px 9px;
   background: var(--surface-soft);
-  color: #344054;
+  color: var(--muted-strong);
 }
 
 .category-toggle input {
@@ -437,10 +441,10 @@ a {
   border: 1px solid #e9bf45;
   border-radius: var(--radius);
   padding: 10px 12px;
-  background: #fff8db;
+  background: var(--warning-soft);
   color: #6f4d00;
   font-size: 0.9rem;
-  font-weight: 750;
+  font-weight: 800;
   line-height: 1.35;
 }
 
