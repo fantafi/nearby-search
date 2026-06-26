@@ -17,6 +17,7 @@
   --border-strong: #9dd6cd;
   --primary: #0f8a7c;
   --primary-dark: #0a665d;
+  --primary-pressed: #084f48;
   --primary-soft: #e5f8f4;
   --primary-wash: #f1fffb;
   --sky: #2a9df4;
@@ -230,18 +231,18 @@ a {
   border: 0;
   border-radius: var(--radius);
   padding: 0 16px;
-  background: var(--primary);
+  background: var(--primary-dark);
   color: #ffffff;
   font-size: 0.95rem;
   font-weight: 850;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  box-shadow: 0 12px 22px rgba(15, 138, 124, 0.2);
+  box-shadow: 0 12px 22px rgba(10, 102, 93, 0.22);
 }
 
 .primary-button:hover:not(:disabled) {
-  background: var(--primary-dark);
+  background: var(--primary-pressed);
 }
 
 .primary-button:disabled,
