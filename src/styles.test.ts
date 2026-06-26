@@ -80,4 +80,12 @@ describe('Fresh Civic Map design tokens', () => {
     expect(backgroundVariable).toBe('primary-dark');
     expect(contrastRatio('#ffffff', getCustomProperty(backgroundVariable ?? ''))).toBeGreaterThanOrEqual(4.5);
   });
+
+  it('keeps interactive result title contrast accessible', () => {
+    const hoverRule = getRule('.result-card-select:hover');
+    const colorVariable = hoverRule.match(/color:\s*var\(--([^)]+)\);/)?.[1];
+
+    expect(colorVariable).toBe('primary-dark');
+    expect(contrastRatio(getCustomProperty(colorVariable ?? ''), '#ffffff')).toBeGreaterThanOrEqual(4.5);
+  });
 });

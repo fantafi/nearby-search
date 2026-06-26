@@ -710,7 +710,7 @@ a {
 }
 
 .result-card-select:hover {
-  color: var(--primary);
+  color: var(--primary-dark);
 }
 
 .result-card p {
