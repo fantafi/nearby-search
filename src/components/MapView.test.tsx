@@ -134,6 +134,28 @@ describe('MapView', () => {
     expect(inlineStyle).not.toContain('--fallback-map-');
   });
 
+  it('keeps fallback markers clear of the top map chrome', () => {
+    const northernPlace: Place = {
+      ...samplePlace,
+      id: 'sample-food-north',
+      name: 'Điểm phía bắc',
+      location: { lat: center.lat + 0.02, lng: center.lng },
+    };
+
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[northernPlace]}
+        radiusKm={5}
+        selectedPlaceId={null}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    expect(screen.getByTitle('Điểm phía bắc')).toHaveStyle({ top: '18%' });
+  });
+
   it('shows fallback map count and radius chrome', () => {
     render(
       <MapView

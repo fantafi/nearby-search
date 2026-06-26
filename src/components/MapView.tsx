@@ -96,7 +96,7 @@ function buildFallbackMarkers(center: Coordinate, places: Place[]): FallbackMark
     return {
       place,
       x: clamp(50 + (place.location.lng - center.lng) * 8000 + jitterX, 10, 90),
-      y: clamp(50 - (place.location.lat - center.lat) * 8000 + jitterY, 10, 90),
+      y: clamp(50 - (place.location.lat - center.lat) * 8000 + jitterY, 18, 90),
     };
   });
 }
