@@ -31,7 +31,7 @@ describe('ResultsPanel', () => {
     const card = screen.getByRole('article');
 
     expect(screen.getByText('Nhà hàng Ngon')).toBeInTheDocument();
-    expect(within(card).getByText('Nhà hàng, quán ăn')).toBeInTheDocument();
+    expect(within(card).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument();
     expect(screen.getByText('520 m')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Mở Maps' })).toHaveAttribute('href', place.mapsUrl);
     expect(screen.getByRole('link', { name: 'Chỉ đường' })).toHaveAttribute('href', place.directionsUrl);
@@ -74,18 +74,18 @@ describe('ResultsPanel', () => {
     const card = screen.getByRole('article');
     const mainContent = card.querySelector('.result-card-main');
     const headingRow = card.querySelector('.result-card-heading-row');
+    const selectButton = within(card).getByRole('button', { name: 'Chọn Nhà hàng Ngon' });
     const distance = within(card).getByText('520 m');
 
     expect(card).toHaveClass('is-selected');
     expect(mainContent).toBeInTheDocument();
-    expect(headingRow).toContainElement(within(card).getByText('Nhà hàng, quán ăn'));
+    expect(headingRow).toContainElement(selectButton);
     expect(headingRow).toContainElement(distance);
-    expect(within(card).getByText('Nhà hàng, quán ăn')).toHaveClass('result-category-label');
+    expect(within(card).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument();
     expect(distance).toHaveClass('result-distance');
-    expect(within(card).getByRole('button', { name: 'Chọn Nhà hàng Ngon' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    );
+    expect(selectButton).toHaveAttribute('aria-pressed', 'true');
+    expect(within(card).getByRole('link', { name: 'Mở Maps' })).toHaveClass('result-action-link');
+    expect(within(card).getByRole('link', { name: 'Chỉ đường' })).toHaveClass('result-action-link');
   });
 
   it('does not select a result when opening action links', async () => {

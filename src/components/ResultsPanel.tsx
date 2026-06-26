@@ -30,20 +30,19 @@ export function ResultsPanel({ groupedPlaces, enabledCategories, selectedPlaceId
                   <article className={`result-card ${selectedPlaceId === place.id ? 'is-selected' : ''}`} key={place.id}>
                     <div className="result-card-main">
                       <div className="result-card-heading-row">
-                        <span className="result-category-label">{AMENITY_LABELS[place.category]}</span>
+                        <h3>
+                          <button
+                            type="button"
+                            className="result-card-select"
+                            aria-label={`Chọn ${place.name}`}
+                            aria-pressed={selectedPlaceId === place.id}
+                            onClick={() => onSelectPlace(place)}
+                          >
+                            {place.name}
+                          </button>
+                        </h3>
                         <strong className="result-distance">{formatDistance(place.distanceMeters)}</strong>
                       </div>
-                      <h3>
-                        <button
-                          type="button"
-                          className="result-card-select"
-                          aria-label={`Chọn ${place.name}`}
-                          aria-pressed={selectedPlaceId === place.id}
-                          onClick={() => onSelectPlace(place)}
-                        >
-                          {place.name}
-                        </button>
-                      </h3>
                       <p>{place.address}</p>
                     </div>
                     <div className="result-actions">
@@ -51,19 +50,25 @@ export function ResultsPanel({ groupedPlaces, enabledCategories, selectedPlaceId
                         href={place.mapsUrl}
                         target="_blank"
                         rel="noreferrer"
+                        aria-label="Mở Maps"
+                        title="Mở Maps"
+                        className="result-action-link"
                         onClick={(event) => event.stopPropagation()}
                       >
                         <ExternalLink size={14} />
-                        Mở Maps
+                        <span className="sr-only">Mở Maps</span>
                       </a>
                       <a
                         href={place.directionsUrl}
                         target="_blank"
                         rel="noreferrer"
+                        aria-label="Chỉ đường"
+                        title="Chỉ đường"
+                        className="result-action-link"
                         onClick={(event) => event.stopPropagation()}
                       >
                         <MapPinned size={14} />
-                        Chỉ đường
+                        <span className="sr-only">Chỉ đường</span>
                       </a>
                     </div>
                   </article>
