@@ -90,23 +90,48 @@ describe('MapView', () => {
   });
 
   it('uses the fresh civic fallback map palette', () => {
-    render(
-      <MapView
-        apiKey=""
-        center={center}
-        places={[samplePlace]}
-        radiusKm={5}
-        selectedPlaceId={null}
-        onSelectPlace={() => undefined}
-      />,
-    );
+    const assignedBackgrounds: string[] = [];
+    const backgroundDescriptor = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'background');
+
+    if (!backgroundDescriptor?.get || !backgroundDescriptor.set) {
+      throw new Error('CSSStyleDeclaration.background is not configurable in this test environment.');
+    }
+
+    Object.defineProperty(CSSStyleDeclaration.prototype, 'background', {
+      configurable: true,
+      enumerable: backgroundDescriptor.enumerable,
+      get: function getBackground(this: CSSStyleDeclaration) {
+        return backgroundDescriptor.get?.call(this);
+      },
+      set: function setBackground(this: CSSStyleDeclaration, value: string) {
+        assignedBackgrounds.push(value);
+        backgroundDescriptor.set?.call(this, value);
+      },
+    });
+
+    try {
+      render(
+        <MapView
+          apiKey=""
+          center={center}
+          places={[samplePlace]}
+          radiusKm={5}
+          selectedPlaceId={null}
+          onSelectPlace={() => undefined}
+        />,
+      );
+    } finally {
+      Object.defineProperty(CSSStyleDeclaration.prototype, 'background', backgroundDescriptor);
+    }
 
     const fallbackMap = screen.getByLabelText('Bản đồ minh hoạ');
     const inlineStyle = fallbackMap.getAttribute('style') ?? '';
+    const fallbackBackground = assignedBackgrounds.find((background) => background.includes('linear-gradient(90deg'));
 
     expect(fallbackMap).toHaveStyle({ borderRadius: '20px', backgroundSize: '42px 42px, 42px 42px, 100% 100%' });
-    expect(inlineStyle).toContain('#f5fffb');
-    expect(inlineStyle).toContain('rgba(15, 138, 124, 0.14)');
+    expect(fallbackBackground).toContain('#f5fffb');
+    expect(fallbackBackground).toContain('rgba(15, 138, 124, 0.14)');
+    expect(inlineStyle).not.toContain('--fallback-map-');
   });
 
   it('shows fallback map count and radius chrome', () => {

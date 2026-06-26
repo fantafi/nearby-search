@@ -37,12 +37,10 @@ const emptyPanelStyle: CSSProperties = {
 
 const fallbackPanelStyle: CSSProperties = {
   ...panelStyle,
-  '--fallback-map-bg': '#f5fffb',
-  '--fallback-map-grid': 'rgba(15, 138, 124, 0.14)',
   background:
     'linear-gradient(90deg, rgba(15, 138, 124, 0.14) 1px, transparent 1px), linear-gradient(rgba(42, 157, 244, 0.12) 1px, transparent 1px), linear-gradient(135deg, rgba(15, 138, 124, 0.08), rgba(42, 157, 244, 0.06)), #f5fffb',
   backgroundSize: '42px 42px, 42px 42px, 100% 100%',
-} as CSSProperties;
+};
 
 const mapCanvasStyle: CSSProperties = {
   ...panelStyle,
