@@ -21,9 +21,9 @@ const panelStyle: CSSProperties = {
   position: 'relative',
   minHeight: 360,
   overflow: 'hidden',
-  border: '1px solid #cbd5e1',
-  borderRadius: 8,
-  background: '#e2e8f0',
+  border: '1px solid #bfe8df',
+  borderRadius: 20,
+  background: '#f5fffb',
 };
 
 const emptyPanelStyle: CSSProperties = {
@@ -31,16 +31,18 @@ const emptyPanelStyle: CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   padding: 24,
-  color: '#475569',
+  color: '#38636c',
   textAlign: 'center',
 };
 
 const fallbackPanelStyle: CSSProperties = {
   ...panelStyle,
+  '--fallback-map-bg': '#f5fffb',
+  '--fallback-map-grid': 'rgba(15, 138, 124, 0.14)',
   background:
-    'linear-gradient(90deg, rgba(148, 163, 184, 0.22) 1px, transparent 1px), linear-gradient(rgba(148, 163, 184, 0.22) 1px, transparent 1px), #f8fafc',
-  backgroundSize: '44px 44px',
-};
+    'linear-gradient(90deg, rgba(15, 138, 124, 0.14) 1px, transparent 1px), linear-gradient(rgba(42, 157, 244, 0.12) 1px, transparent 1px), linear-gradient(135deg, rgba(15, 138, 124, 0.08), rgba(42, 157, 244, 0.06)), #f5fffb',
+  backgroundSize: '42px 42px, 42px 42px, 100% 100%',
+} as CSSProperties;
 
 const mapCanvasStyle: CSSProperties = {
   ...panelStyle,
@@ -74,9 +76,9 @@ const centerMarkerStyle: CSSProperties = {
   width: 18,
   height: 18,
   borderRadius: '50%',
-  background: '#0f172a',
+  background: '#15333b',
   border: '3px solid #ffffff',
-  boxShadow: '0 8px 18px rgba(15, 23, 42, 0.25)',
+  boxShadow: '0 8px 18px rgba(21, 51, 59, 0.24)',
   transform: 'translate(-50%, -50%)',
 };
 
@@ -311,9 +313,9 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
               height: isSelected ? 20 : 16,
               padding: 0,
               borderRadius: '50%',
-              border: isSelected ? '3px solid #0f172a' : '2px solid #ffffff',
+              border: isSelected ? '3px solid #15333b' : '2px solid #ffffff',
               background: AMENITY_COLORS[place.category],
-              boxShadow: '0 10px 20px rgba(15, 23, 42, 0.22)',
+              boxShadow: '0 10px 20px rgba(21, 51, 59, 0.22)',
               cursor: 'pointer',
               transform: 'translate(-50%, -50%)',
             }}

@@ -89,6 +89,26 @@ describe('MapView', () => {
     expect(screen.getByTitle('Nhà hàng Ngon')).toHaveAttribute('type', 'button');
   });
 
+  it('uses the fresh civic fallback map palette', () => {
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlaceId={null}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    const fallbackMap = screen.getByLabelText('Bản đồ minh hoạ');
+    const inlineStyle = fallbackMap.getAttribute('style') ?? '';
+
+    expect(fallbackMap).toHaveStyle({ borderRadius: '20px', backgroundSize: '42px 42px, 42px 42px, 100% 100%' });
+    expect(inlineStyle).toContain('#f5fffb');
+    expect(inlineStyle).toContain('rgba(15, 138, 124, 0.14)');
+  });
+
   it('shows fallback map count and radius chrome', () => {
     render(
       <MapView
