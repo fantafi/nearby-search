@@ -89,7 +89,7 @@ describe('MapView', () => {
     expect(screen.getByTitle('Nhà hàng Ngon')).toHaveAttribute('type', 'button');
   });
 
-  it('uses the fresh civic fallback map palette', () => {
+  it('uses the atlas light fallback map palette', () => {
     const assignedBackgrounds: string[] = [];
     const backgroundDescriptor = Object.getOwnPropertyDescriptor(CSSStyleDeclaration.prototype, 'background');
 
@@ -128,9 +128,10 @@ describe('MapView', () => {
     const inlineStyle = fallbackMap.getAttribute('style') ?? '';
     const fallbackBackground = assignedBackgrounds.find((background) => background.includes('linear-gradient(90deg'));
 
-    expect(fallbackMap).toHaveStyle({ borderRadius: '20px', backgroundSize: '42px 42px, 42px 42px, 100% 100%' });
-    expect(fallbackBackground).toContain('#f5fffb');
-    expect(fallbackBackground).toContain('rgba(15, 138, 124, 0.14)');
+    expect(fallbackMap).toHaveStyle({ borderRadius: '18px', backgroundSize: '36px 36px, 36px 36px, 100% 100%' });
+    expect(fallbackBackground).toContain('#f7fbff');
+    expect(fallbackBackground).toContain('rgba(12, 139, 127, 0.12)');
+    expect(fallbackBackground).toContain('rgba(47, 111, 228, 0.08)');
     expect(inlineStyle).not.toContain('--fallback-map-');
   });
 

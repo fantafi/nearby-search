@@ -61,7 +61,7 @@ describe('ResultsPanel', () => {
     expect(onSelectPlace).toHaveBeenNthCalledWith(2, place);
   });
 
-  it('keeps selected result accessible while using modern card anatomy', () => {
+  it('keeps selected result accessible while using modern row anatomy', () => {
     render(
       <ResultsPanel
         groupedPlaces={groupPlacesByCategory([place])}
@@ -72,20 +72,17 @@ describe('ResultsPanel', () => {
     );
 
     const card = screen.getByRole('article');
-    const mainContent = card.querySelector('.result-card-main');
-    const headingRow = card.querySelector('.result-card-heading-row');
     const selectButton = within(card).getByRole('button', { name: 'Chọn Nhà hàng Ngon' });
     const distance = within(card).getByText('520 m');
 
-    expect(card).toHaveClass('is-selected');
-    expect(mainContent).toBeInTheDocument();
-    expect(headingRow).toContainElement(selectButton);
-    expect(headingRow).toContainElement(distance);
+    expect(card).toHaveTextContent('Nhà hàng Ngon');
+    expect(card).toHaveTextContent('160 Pasteur');
+    expect(card).toContainElement(selectButton);
+    expect(card).toContainElement(distance);
     expect(within(card).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument();
-    expect(distance).toHaveClass('result-distance');
     expect(selectButton).toHaveAttribute('aria-pressed', 'true');
-    expect(within(card).getByRole('link', { name: 'Mở Maps' })).toHaveClass('result-action-link');
-    expect(within(card).getByRole('link', { name: 'Chỉ đường' })).toHaveClass('result-action-link');
+    expect(within(card).getByRole('link', { name: 'Mở Maps' })).toHaveAttribute('href', place.mapsUrl);
+    expect(within(card).getByRole('link', { name: 'Chỉ đường' })).toHaveAttribute('href', place.directionsUrl);
   });
 
   it('does not select a result when opening action links', async () => {

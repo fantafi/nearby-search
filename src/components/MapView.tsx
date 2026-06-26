@@ -21,9 +21,10 @@ const panelStyle: CSSProperties = {
   position: 'relative',
   minHeight: 360,
   overflow: 'hidden',
-  border: '1px solid #bfe8df',
-  borderRadius: 20,
-  background: '#f5fffb',
+  border: '1px solid #dbe6ea',
+  borderRadius: 18,
+  background: '#f7f9fb',
+  boxShadow: '0 18px 46px rgba(29, 42, 53, 0.13)',
 };
 
 const emptyPanelStyle: CSSProperties = {
@@ -31,15 +32,15 @@ const emptyPanelStyle: CSSProperties = {
   display: 'grid',
   placeItems: 'center',
   padding: 24,
-  color: '#38636c',
+  color: '#65717b',
   textAlign: 'center',
 };
 
 const fallbackPanelStyle: CSSProperties = {
   ...panelStyle,
   background:
-    'linear-gradient(90deg, rgba(15, 138, 124, 0.14) 1px, transparent 1px), linear-gradient(rgba(42, 157, 244, 0.12) 1px, transparent 1px), linear-gradient(135deg, rgba(15, 138, 124, 0.08), rgba(42, 157, 244, 0.06)), #f5fffb',
-  backgroundSize: '42px 42px, 42px 42px, 100% 100%',
+    'linear-gradient(90deg, rgba(12, 139, 127, 0.12) 1px, transparent 1px), linear-gradient(rgba(47, 111, 228, 0.08) 1px, transparent 1px), linear-gradient(135deg, #eaf8f7, #f7fbff)',
+  backgroundSize: '36px 36px, 36px 36px, 100% 100%',
 };
 
 const mapCanvasStyle: CSSProperties = {
@@ -59,7 +60,7 @@ const mapToolbarStyle: CSSProperties = {
   top: 14,
   left: 14,
   right: 14,
-  zIndex: 2,
+  zIndex: 3,
   display: 'flex',
   alignItems: 'flex-start',
   justifyContent: 'space-between',
@@ -74,9 +75,9 @@ const centerMarkerStyle: CSSProperties = {
   width: 18,
   height: 18,
   borderRadius: '50%',
-  background: '#15333b',
+  background: '#172026',
   border: '3px solid #ffffff',
-  boxShadow: '0 8px 18px rgba(21, 51, 59, 0.24)',
+  boxShadow: '0 10px 24px rgba(23, 32, 38, 0.24)',
   transform: 'translate(-50%, -50%)',
 };
 
@@ -260,19 +261,25 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
 
   if (!center) {
     return (
-      <section aria-label="Bản đồ khu vực" className="map-view map-view-empty" style={emptyPanelStyle}>
-        <p>Nhập địa chỉ để xem bản đồ khu vực.</p>
+      <section aria-label="Bản đồ khu vực" className="grid min-h-[360px] place-items-center p-6 text-center" style={emptyPanelStyle}>
+        <p className="text-sm font-bold text-atlas-muted">Nhập địa chỉ để xem bản đồ khu vực.</p>
       </section>
     );
   }
 
   if (hasApiKey && !googleMapsFailed) {
     return (
-      <section aria-label="Bản đồ khu vực" className="map-view map-view-google" style={mapCanvasStyle}>
-        <div ref={mapRef} className="google-map-canvas" style={googleMapCanvasStyle} />
+      <section aria-label="Bản đồ khu vực" className="relative min-h-[360px]" style={mapCanvasStyle}>
+        <div ref={mapRef} className="google-map-canvas absolute inset-0 size-full" style={googleMapCanvasStyle} />
         <div className="map-toolbar" style={mapToolbarStyle}>
-          <p>Google Map</p>
-          <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ">
+          <p className="rounded-full bg-white/90 px-3 py-2 text-xs font-black text-atlas-ink shadow-atlas-soft backdrop-blur">
+            Google Map
+          </p>
+          <div
+            className="flex gap-2 rounded-full bg-white/90 px-3 py-2 text-xs font-black text-atlas-ink shadow-atlas-soft backdrop-blur"
+            role="group"
+            aria-label="Tóm tắt bản đồ"
+          >
             <span>{formatPointCount(places.length)}</span>
             <span>{radiusKm} km</span>
           </div>
@@ -282,10 +289,16 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
   }
 
   return (
-    <section aria-label="Bản đồ minh hoạ" className="map-view map-view-fallback" style={fallbackPanelStyle}>
+    <section aria-label="Bản đồ minh hoạ" className="relative min-h-[360px]" style={fallbackPanelStyle}>
       <div className="map-toolbar" style={mapToolbarStyle}>
-        <p>Bản đồ minh hoạ</p>
-        <div className="map-pills" role="group" aria-label="Tóm tắt bản đồ">
+        <p className="rounded-full bg-white/90 px-3 py-2 text-xs font-black text-atlas-ink shadow-atlas-soft backdrop-blur">
+          Bản đồ minh hoạ
+        </p>
+        <div
+          className="flex gap-2 rounded-full bg-white/90 px-3 py-2 text-xs font-black text-atlas-ink shadow-atlas-soft backdrop-blur"
+          role="group"
+          aria-label="Tóm tắt bản đồ"
+        >
           <span>{formatPointCount(places.length)}</span>
           <span>{radiusKm} km</span>
         </div>
@@ -301,19 +314,18 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
             title={place.name}
             aria-label={`Chọn ${place.name}`}
             aria-pressed={isSelected}
-            className={`fallback-place-marker ${isSelected ? 'is-selected' : ''}`}
+            className="fallback-place-marker absolute z-[1] grid -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full shadow-atlas transition hover:scale-110"
             onClick={() => onSelectPlace(place)}
             style={{
-              position: 'absolute',
               left: `${x}%`,
               top: `${y}%`,
               width: isSelected ? 20 : 16,
               height: isSelected ? 20 : 16,
               padding: 0,
               borderRadius: '50%',
-              border: isSelected ? '3px solid #15333b' : '2px solid #ffffff',
+              border: isSelected ? '3px solid #172026' : '2px solid #ffffff',
               background: AMENITY_COLORS[place.category],
-              boxShadow: '0 10px 20px rgba(21, 51, 59, 0.22)',
+              boxShadow: '0 10px 22px rgba(23, 32, 38, 0.22)',
               cursor: 'pointer',
               transform: 'translate(-50%, -50%)',
             }}

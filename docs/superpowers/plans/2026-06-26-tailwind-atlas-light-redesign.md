@@ -432,7 +432,7 @@ Run:
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit shell and controls**
+- [x] **Step 7: Commit shell and controls**
 
 Run:
 
@@ -449,7 +449,7 @@ git commit -m "style: rebuild controls with tailwind atlas light"
 - Modify: `src/components/ResultsPanel.test.tsx`
 - Modify: `src/components/MapView.test.tsx`
 
-- [ ] **Step 1: Convert `ResultsPanel.tsx` to Tailwind**
+- [x] **Step 1: Convert `ResultsPanel.tsx` to Tailwind**
 
 Use this panel structure:
 
@@ -501,7 +501,7 @@ className="grid size-8 place-items-center rounded-atlas border border-atlas-line
 
 Expected: keep `aria-label`, `aria-pressed`, action links, and no repeated category labels inside cards.
 
-- [ ] **Step 2: Update result tests for Tailwind class contracts**
+- [x] **Step 2: Update result tests for Tailwind class contracts**
 
 In `src/components/ResultsPanel.test.tsx`, replace class-specific expectations like `.result-card-main`, `.result-card-heading-row`, `.result-distance`, and `.result-action-link` with behavioral assertions:
 
@@ -516,7 +516,7 @@ expect(within(card).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument(
 
 Expected: tests verify behavior and accessibility instead of old CSS class names.
 
-- [ ] **Step 3: Update `MapView.tsx` frame styles**
+- [x] **Step 3: Update `MapView.tsx` frame styles**
 
 Set shared panel style:
 
@@ -568,7 +568,7 @@ className="absolute z-[1] grid size-5 -translate-x-1/2 -translate-y-1/2 place-it
 
 Expected: fallback marker top clamp remains at `18%` to avoid map chrome overlap.
 
-- [ ] **Step 4: Update map tests for Atlas Light values**
+- [x] **Step 4: Update map tests for Atlas Light values**
 
 In `src/components/MapView.test.tsx`, update the fallback palette assertion:
 
@@ -581,7 +581,7 @@ expect(fallbackBackground).toContain('rgba(47, 111, 228, 0.08)');
 
 Expected: fallback palette test passes with Atlas Light map treatment.
 
-- [ ] **Step 5: Run results and map tests**
+- [x] **Step 5: Run results and map tests**
 
 Run:
 
