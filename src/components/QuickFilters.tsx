@@ -8,6 +8,10 @@ type QuickFiltersProps = {
 };
 
 const RADIUS_OPTIONS = [1, 5, 10];
+const baseChip =
+  'rounded-full border px-3 py-2 text-xs font-extrabold leading-none transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-200';
+const inactiveChip = 'border-atlas-line bg-white text-atlas-muted hover:border-atlas-teal hover:text-atlas-ink';
+const activeChip = 'border-atlas-teal bg-atlas-tealSoft text-atlas-tealDark shadow-atlas-soft';
 
 function classNames(...names: Array<string | false>) {
   return names.filter(Boolean).join(' ');
@@ -26,16 +30,19 @@ export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onCha
   }
 
   return (
-    <section className="quick-filters" aria-label="Filter nhanh">
-      <div className="quick-filter-header">
+    <section
+      className="grid gap-2.5 rounded-atlas-lg border border-atlas-line bg-white/80 p-3 shadow-atlas-soft backdrop-blur"
+      aria-label="Filter nhanh"
+    >
+      <div className="flex items-center justify-between gap-3 text-xs font-black text-atlas-muted">
         <span>Filter nhanh</span>
-        <strong>{summary}</strong>
+        <strong className="text-right text-atlas-ink">{summary}</strong>
       </div>
 
-      <div className="quick-chip-row" role="group" aria-label="Nhóm tiện ích">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm tiện ích">
         <button
           type="button"
-          className={classNames('quick-chip', 'quick-chip-all', allCategoriesEnabled && 'is-active')}
+          className={classNames(baseChip, allCategoriesEnabled ? activeChip : inactiveChip)}
           aria-pressed={allCategoriesEnabled}
           onClick={() => onChange({ ...settings, enabledCategories: [...AMENITY_ORDER] })}
         >
@@ -48,7 +55,7 @@ export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onCha
             <button
               key={category}
               type="button"
-              className={classNames('quick-chip', `quick-chip-${category}`, isActive && 'is-active')}
+              className={classNames(baseChip, isActive ? activeChip : inactiveChip)}
               aria-pressed={isActive}
               onClick={() => toggleCategory(category)}
             >
@@ -58,7 +65,7 @@ export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onCha
         })}
       </div>
 
-      <div className="quick-radius-row" role="group" aria-label="Bán kính nhanh">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Bán kính nhanh">
         {RADIUS_OPTIONS.map((radiusKm) => {
           const isActive = settings.radiusKm === radiusKm;
 
@@ -66,7 +73,12 @@ export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onCha
             <button
               key={radiusKm}
               type="button"
-              className={classNames('radius-chip', isActive && 'is-active')}
+              className={classNames(
+                'rounded-atlas border px-3 py-2 text-xs font-black leading-none transition',
+                isActive
+                  ? 'border-atlas-ink bg-atlas-ink text-white shadow-atlas-soft'
+                  : 'border-atlas-line bg-white text-atlas-muted hover:text-atlas-ink',
+              )}
               aria-pressed={isActive}
               onClick={() => onChange({ ...settings, radiusKm })}
             >
@@ -77,7 +89,9 @@ export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onCha
       </div>
 
       {searchRefreshNeeded ? (
-        <p className="filter-refresh-hint">Tìm lại để cập nhật tiêu chí tìm kiếm.</p>
+        <p className="rounded-atlas bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-900">
+          Tìm lại để cập nhật tiêu chí tìm kiếm.
+        </p>
       ) : null}
     </section>
   );

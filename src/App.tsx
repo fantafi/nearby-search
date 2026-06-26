@@ -100,16 +100,20 @@ export default function App() {
   }, []);
 
   return (
-    <main className="app-shell">
-      <section className="control-column" aria-labelledby="app-title">
-        <header className="app-header">
-          <div className="brand-lockup">
-            <MapPin size={22} aria-hidden="true" />
-            <h1 id="app-title">Tiện ích quanh địa điểm</h1>
+    <main className="grid min-h-screen grid-cols-1 gap-4 p-3 text-atlas-ink md:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:p-4">
+      <section className="relative z-10 grid min-w-0 content-start gap-3 md:col-start-1 md:row-start-1" aria-labelledby="app-title">
+        <header className="flex min-h-11 items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="grid size-9 shrink-0 place-items-center rounded-atlas border border-atlas-line bg-white text-atlas-teal shadow-atlas-soft">
+              <MapPin size={21} aria-hidden="true" />
+            </span>
+            <h1 id="app-title" className="m-0 text-[1.32rem] font-black leading-[1.05] tracking-normal text-atlas-ink">
+              Tiện ích quanh địa điểm
+            </h1>
           </div>
           <button
             type="button"
-            className="settings-icon-button"
+            className="grid size-10 shrink-0 place-items-center rounded-atlas border border-atlas-line bg-white/90 text-atlas-muted shadow-atlas-soft transition hover:border-atlas-teal hover:bg-atlas-tealSoft hover:text-atlas-tealDark"
             aria-label="Cài đặt"
             aria-expanded={settingsOpen}
             aria-controls="settings-panel-content"
@@ -134,22 +138,31 @@ export default function App() {
           onChange={searchState.updateSettings}
         />
 
-        <div className="settings-collapsible">
+        <div className="relative">
           {settingsOpen ? (
-            <div id="settings-panel-content" className="settings-panel-content">
+            <div
+              id="settings-panel-content"
+              className="rounded-atlas-lg border border-atlas-line bg-white/95 p-3 shadow-atlas backdrop-blur md:absolute md:left-0 md:top-0 md:z-30 md:w-full"
+            >
               <SettingsPanel settings={searchState.settings} onChange={searchState.updateSettings} />
             </div>
           ) : null}
         </div>
 
         {searchState.notice ? (
-          <div className="notice-banner" role="status">
+          <div
+            className="rounded-atlas border border-amber-200 bg-amber-50 px-3 py-2 text-sm font-semibold leading-5 text-amber-900"
+            role="status"
+          >
             {searchState.notice}
           </div>
         ) : null}
       </section>
 
-      <section className="map-column" aria-label="Bản đồ và vị trí">
+      <section
+        className="min-w-0 md:sticky md:top-4 md:col-start-2 md:row-span-2 md:row-start-1 md:h-[calc(100vh-2rem)] md:min-h-[520px]"
+        aria-label="Bản đồ và vị trí"
+      >
         <MapView
           apiKey={googleMapsApiKey}
           center={searchState.center}
@@ -160,12 +173,19 @@ export default function App() {
         />
       </section>
 
-      <section className="results-column">
-        <div className="result-summary-strip" role="status">
+      <section className="min-w-0 overflow-auto pr-0 md:col-start-1 md:row-start-2 md:min-h-0">
+        <div
+          className="mb-3 flex items-center justify-between gap-3 rounded-atlas border border-atlas-line bg-white/80 px-3 py-2 text-sm font-extrabold text-atlas-ink shadow-atlas-soft"
+          role="status"
+        >
           <span>
             {visiblePlaces.length} địa điểm trong bán kính {searchState.settings.radiusKm} km
           </span>
-          {searchState.usedFallback ? <span className="summary-pill">Dữ liệu mẫu</span> : null}
+          {searchState.usedFallback ? (
+            <span className="shrink-0 rounded-full bg-atlas-tealSoft px-2.5 py-1 text-xs font-black text-atlas-tealDark">
+              Dữ liệu mẫu
+            </span>
+          ) : null}
         </div>
         <ResultsPanel
           groupedPlaces={visibleGroupedPlaces}

@@ -254,7 +254,7 @@ Run:
 
 Expected: PASS.
 
-- [ ] **Step 7: Commit tooling and style foundation**
+- [x] **Step 7: Commit tooling and style foundation**
 
 Run:
 
@@ -274,7 +274,7 @@ git commit -m "style: add tailwind atlas light foundation"
 - Modify: `src/components/QuickFilters.test.tsx`
 - Modify: `src/components/SettingsPanel.test.tsx`
 
-- [ ] **Step 1: Add a tiny class helper where components need state variants**
+- [x] **Step 1: Add a tiny class helper where components need state variants**
 
 In `src/components/QuickFilters.tsx`, keep the existing `classNames` helper:
 
@@ -286,7 +286,7 @@ function classNames(...names: Array<string | false>) {
 
 In other files, add the same helper only when conditional class lists become hard to read. Do not create a new dependency.
 
-- [ ] **Step 2: Convert `App.tsx` shell classes**
+- [x] **Step 2: Convert `App.tsx` shell classes**
 
 Replace the top-level shell and section class names with Tailwind utilities:
 
@@ -347,7 +347,7 @@ Use this summary strip:
 
 Expected: `App.tsx` no longer uses `app-shell`, `control-column`, `map-column`, `results-column`, `app-header`, `brand-lockup`, `settings-icon-button`, `settings-collapsible`, `settings-panel-content`, `notice-banner`, `result-summary-strip`, or `summary-pill` class names.
 
-- [ ] **Step 3: Convert `SearchBar.tsx` to Tailwind**
+- [x] **Step 3: Convert `SearchBar.tsx` to Tailwind**
 
 Use this form, input, button, and error styling:
 
@@ -363,7 +363,7 @@ className="col-span-full -mt-0.5 text-sm font-semibold leading-5 text-red-700"
 
 Expected: the button stays on the same row as the input at 320px.
 
-- [ ] **Step 4: Convert `QuickFilters.tsx` to Tailwind**
+- [x] **Step 4: Convert `QuickFilters.tsx` to Tailwind**
 
 Use a white translucent surface:
 
@@ -397,7 +397,7 @@ className={classNames(
 
 Expected: quick filters retain `aria-pressed` behavior and update settings.
 
-- [ ] **Step 5: Convert `SettingsPanel.tsx` to Tailwind**
+- [x] **Step 5: Convert `SettingsPanel.tsx` to Tailwind**
 
 Use:
 
@@ -422,7 +422,7 @@ Category toggles:
 
 Expected: settings remains keyboard accessible through native inputs.
 
-- [ ] **Step 6: Run focused component tests**
+- [x] **Step 6: Run focused component tests**
 
 Run:
 
