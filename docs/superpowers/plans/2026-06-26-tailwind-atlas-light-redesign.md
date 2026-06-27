@@ -591,7 +591,7 @@ Run:
 
 Expected: PASS.
 
-- [ ] **Step 6: Commit results and map**
+- [x] **Step 6: Commit results and map**
 
 Run:
 
@@ -605,7 +605,7 @@ git commit -m "style: polish results and map with atlas light"
 **Files:**
 - Modify only if tests or browser QA reveal a specific issue.
 
-- [ ] **Step 1: Run full automated verification**
+- [x] **Step 1: Run full automated verification**
 
 Run:
 
@@ -617,7 +617,7 @@ Run:
 
 Expected: all commands PASS.
 
-- [ ] **Step 2: Start the local app**
+- [x] **Step 2: Start the local app**
 
 Run:
 
@@ -627,7 +627,7 @@ PATH=/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/
 
 Expected: Vite prints a local URL such as `http://localhost:5173/`.
 
-- [ ] **Step 3: Browser QA desktop**
+- [x] **Step 3: Browser QA desktop**
 
 Open the local URL in the in-app browser and verify:
 
@@ -648,7 +648,7 @@ Dinh Độc Lập, Quận 1, TP.HCM
 
 Expected: sample notice, map chrome, markers, and results appear.
 
-- [ ] **Step 4: Browser QA interactions**
+- [x] **Step 4: Browser QA interactions**
 
 Verify:
 
@@ -661,7 +661,7 @@ Settings opens and closes without shifting the desktop map.
 External links keep accessible names "Mở Maps" and "Chỉ đường".
 ```
 
-- [ ] **Step 5: Browser QA mobile**
+- [x] **Step 5: Browser QA mobile**
 
 Set browser viewport to 375px and 320px widths. Verify:
 
@@ -674,7 +674,7 @@ Settings panel is full-width and usable.
 Result text does not overlap action buttons.
 ```
 
-- [ ] **Step 6: Final commit if QA fixes were needed**
+- [x] **Step 6: Final commit if QA fixes were needed**
 
 If Task 4 required fixes, run:
 

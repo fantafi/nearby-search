@@ -261,7 +261,11 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
 
   if (!center) {
     return (
-      <section aria-label="Bản đồ khu vực" className="grid min-h-[360px] place-items-center p-6 text-center" style={emptyPanelStyle}>
+      <section
+        aria-label="Bản đồ khu vực"
+        className="grid h-full min-h-[360px] place-items-center p-6 text-center"
+        style={emptyPanelStyle}
+      >
         <p className="text-sm font-bold text-atlas-muted">Nhập địa chỉ để xem bản đồ khu vực.</p>
       </section>
     );
@@ -269,7 +273,7 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
 
   if (hasApiKey && !googleMapsFailed) {
     return (
-      <section aria-label="Bản đồ khu vực" className="relative min-h-[360px]" style={mapCanvasStyle}>
+      <section aria-label="Bản đồ khu vực" className="relative h-full min-h-[360px]" style={mapCanvasStyle}>
         <div ref={mapRef} className="google-map-canvas absolute inset-0 size-full" style={googleMapCanvasStyle} />
         <div className="map-toolbar" style={mapToolbarStyle}>
           <p className="rounded-full bg-white/90 px-3 py-2 text-xs font-black text-atlas-ink shadow-atlas-soft backdrop-blur">
@@ -289,7 +293,7 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
   }
 
   return (
-    <section aria-label="Bản đồ minh hoạ" className="relative min-h-[360px]" style={fallbackPanelStyle}>
+    <section aria-label="Bản đồ minh hoạ" className="relative h-full min-h-[360px]" style={fallbackPanelStyle}>
       <div className="map-toolbar" style={mapToolbarStyle}>
         <p className="rounded-full bg-white/90 px-3 py-2 text-xs font-black text-atlas-ink shadow-atlas-soft backdrop-blur">
           Bản đồ minh hoạ
