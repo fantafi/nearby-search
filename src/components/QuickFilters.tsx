@@ -1,33 +1,39 @@
 import { AMENITY_LABELS, AMENITY_ORDER, type AmenityCategory, type SearchSettings } from '../domain/amenities';
 
+export type CategoryTab = AmenityCategory | 'all';
+
 type QuickFiltersProps = {
+  activeCategoryTab: CategoryTab;
   settings: SearchSettings;
   resultCount: number;
   searchRefreshNeeded: boolean;
+  onCategoryTabChange: (category: CategoryTab) => void;
   onChange: (settings: SearchSettings) => void;
 };
 
 const RADIUS_OPTIONS = [1, 5, 10];
-const baseChip =
-  'rounded-full border px-3 py-2 text-xs font-extrabold leading-none transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-200';
-const inactiveChip = 'border-atlas-line bg-white text-atlas-muted hover:border-atlas-teal hover:text-atlas-ink';
-const activeChip = 'border-atlas-teal bg-atlas-tealSoft text-atlas-tealDark shadow-atlas-soft';
+const categoryTabs: Array<{ label: string; value: CategoryTab }> = [
+  { label: 'Tất cả', value: 'all' },
+  ...AMENITY_ORDER.map((category) => ({ label: AMENITY_LABELS[category], value: category })),
+];
+const baseTab =
+  'rounded-atlas px-3 py-2 text-xs font-black leading-none transition focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-2 focus-visible:outline-teal-200';
+const inactiveTab = 'text-atlas-muted hover:bg-white hover:text-atlas-ink';
+const activeTab = 'bg-atlas-ink text-white shadow-atlas-soft';
 
 function classNames(...names: Array<string | false>) {
   return names.filter(Boolean).join(' ');
 }
 
-export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onChange }: QuickFiltersProps) {
-  const allCategoriesEnabled = AMENITY_ORDER.every((category) => settings.enabledCategories.includes(category));
+export function QuickFilters({
+  activeCategoryTab,
+  settings,
+  resultCount,
+  searchRefreshNeeded,
+  onCategoryTabChange,
+  onChange,
+}: QuickFiltersProps) {
   const summary = `${settings.radiusKm} km · ${settings.maxResultsPerCategory}/nhóm · ${resultCount} điểm`;
-
-  function toggleCategory(category: AmenityCategory) {
-    const enabled = settings.enabledCategories.includes(category)
-      ? settings.enabledCategories.filter((item) => item !== category)
-      : [...settings.enabledCategories, category];
-
-    onChange({ ...settings, enabledCategories: AMENITY_ORDER.filter((item) => enabled.includes(item)) });
-  }
 
   return (
     <section
@@ -39,27 +45,24 @@ export function QuickFilters({ settings, resultCount, searchRefreshNeeded, onCha
         <strong className="text-right text-atlas-ink">{summary}</strong>
       </div>
 
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Nhóm tiện ích">
-        <button
-          type="button"
-          className={classNames(baseChip, allCategoriesEnabled ? activeChip : inactiveChip)}
-          aria-pressed={allCategoriesEnabled}
-          onClick={() => onChange({ ...settings, enabledCategories: [...AMENITY_ORDER] })}
-        >
-          Tất cả
-        </button>
-        {AMENITY_ORDER.map((category) => {
-          const isActive = settings.enabledCategories.includes(category);
+      <div
+        className="flex flex-wrap gap-1 rounded-atlas border border-atlas-line bg-atlas-canvas p-1"
+        role="tablist"
+        aria-label="Danh mục tiện ích"
+      >
+        {categoryTabs.map((tab) => {
+          const isActive = activeCategoryTab === tab.value;
 
           return (
             <button
-              key={category}
+              key={tab.value}
               type="button"
-              className={classNames(baseChip, isActive ? activeChip : inactiveChip)}
-              aria-pressed={isActive}
-              onClick={() => toggleCategory(category)}
+              role="tab"
+              className={classNames(baseTab, isActive ? activeTab : inactiveTab)}
+              aria-selected={isActive}
+              onClick={() => onCategoryTabChange(tab.value)}
             >
-              {AMENITY_LABELS[category]}
+              {tab.label}
             </button>
           );
         })}

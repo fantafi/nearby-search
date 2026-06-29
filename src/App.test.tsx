@@ -58,7 +58,7 @@ describe('App', () => {
     expect(screen.getByLabelText('Địa chỉ')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cài đặt' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('region', { name: 'Filter nhanh' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Tất cả' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Tất cả' })).toHaveAttribute('aria-selected', 'true');
     expect(screen.getByRole('button', { name: '5 km' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -84,7 +84,7 @@ describe('App', () => {
     expect(screen.getByText('6 địa điểm trong bán kính 5 km')).toBeInTheDocument();
   });
 
-  it('quick category filters keep result list and map markers in sync', async () => {
+  it('category tabs switch result list and map markers to a single category view', async () => {
     const user = userEvent.setup();
     const { container } = await renderApp();
 
@@ -92,12 +92,15 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Tìm' }));
     expect(await screen.findByText('Công viên 30/4')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Công viên' }));
+    await user.click(screen.getByRole('tab', { name: 'Công viên' }));
 
     const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
-    expect(within(resultsPanel).queryByText('Công viên 30/4')).not.toBeInTheDocument();
-    expect(within(resultsPanel).queryByText('Công viên Tao Đàn')).not.toBeInTheDocument();
-    expect(container.querySelectorAll('.fallback-place-marker')).toHaveLength(4);
+    expect(within(resultsPanel).getByText('Công viên 30/4')).toBeInTheDocument();
+    expect(within(resultsPanel).getByText('Công viên Tao Đàn')).toBeInTheDocument();
+    expect(within(resultsPanel).queryByText('Chợ Bến Thành')).not.toBeInTheDocument();
+    expect(within(resultsPanel).queryByText('Bệnh viện Nhi Đồng 2')).not.toBeInTheDocument();
+    expect(container.querySelectorAll('.fallback-place-marker')).toHaveLength(2);
+    expect(screen.getByText('2 địa điểm trong bán kính 5 km')).toBeInTheDocument();
   });
 
   it('shows a refresh hint when expanding radius beyond submitted results', async () => {
@@ -117,15 +120,16 @@ describe('App', () => {
     const user = userEvent.setup();
     await renderApp();
 
-    await user.click(screen.getByRole('button', { name: 'Trường học' }));
-    await user.click(screen.getByRole('button', { name: 'Siêu thị/chợ' }));
-    await user.click(screen.getByRole('button', { name: 'Bệnh viện' }));
-    await user.click(screen.getByRole('button', { name: 'Nhà hàng, quán ăn' }));
+    await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
+    await user.click(screen.getByLabelText('Trường học'));
+    await user.click(screen.getByLabelText('Siêu thị/chợ'));
+    await user.click(screen.getByLabelText('Bệnh viện'));
+    await user.click(screen.getByLabelText('Nhà hàng, quán ăn'));
     await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
     await user.click(screen.getByRole('button', { name: 'Tìm' }));
     expect(await screen.findByText('Công viên 30/4')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Nhà hàng, quán ăn' }));
+    await user.click(screen.getByLabelText('Nhà hàng, quán ăn'));
 
     expect(screen.getByText('Tìm lại để cập nhật tiêu chí tìm kiếm.')).toBeInTheDocument();
 

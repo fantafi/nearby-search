@@ -1,7 +1,7 @@
 import { MapPin, Settings } from 'lucide-react';
 import { useCallback, useMemo, useRef, useState } from 'react';
 import { MapView } from './components/MapView';
-import { QuickFilters } from './components/QuickFilters';
+import { QuickFilters, type CategoryTab } from './components/QuickFilters';
 import { ResultsPanel } from './components/ResultsPanel';
 import { SearchBar } from './components/SearchBar';
 import { SettingsPanel } from './components/SettingsPanel';
@@ -37,6 +37,7 @@ function limitPlacesPerCategory(places: Place[], maxResultsPerCategory: number) 
 export default function App() {
   const googleMapsApiKey = getGoogleMapsApiKey();
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [activeCategoryTab, setActiveCategoryTab] = useState<CategoryTab>('all');
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
   const [resultSettings, setResultSettings] = useState<SearchSettings>(DEFAULT_SETTINGS);
   const searchRunId = useRef(0);
@@ -48,12 +49,17 @@ export default function App() {
     const enabledCategories = new Set(searchState.settings.enabledCategories);
     const radiusMeters = searchState.settings.radiusKm * 1000;
 
-    const placesInCurrentScope = searchState.places.filter(
-      (place) => enabledCategories.has(place.category) && place.distanceMeters <= radiusMeters,
-    );
+    const placesInCurrentScope = searchState.places.filter((place) => {
+      const matchesAdvancedSettings = enabledCategories.has(place.category);
+      const matchesRadius = place.distanceMeters <= radiusMeters;
+      const matchesActiveTab = activeCategoryTab === 'all' || place.category === activeCategoryTab;
+
+      return matchesAdvancedSettings && matchesRadius && matchesActiveTab;
+    });
 
     return limitPlacesPerCategory(placesInCurrentScope, searchState.settings.maxResultsPerCategory);
   }, [
+    activeCategoryTab,
     searchState.places,
     searchState.settings.enabledCategories,
     searchState.settings.maxResultsPerCategory,
@@ -68,13 +74,20 @@ export default function App() {
   const categoriesAddedBeyondSubmittedSearch =
     searchState.center !== null &&
     searchState.settings.enabledCategories.some((category) => !submittedCategories.has(category));
-  const resultsPanelCategories = useMemo(() => {
+  const enabledResultCategories = useMemo(() => {
     if (!categoriesAddedBeyondSubmittedSearch) {
       return searchState.settings.enabledCategories;
     }
 
     return searchState.settings.enabledCategories.filter((category) => submittedCategories.has(category));
   }, [categoriesAddedBeyondSubmittedSearch, searchState.settings.enabledCategories, submittedCategories]);
+  const resultsPanelCategories = useMemo<AmenityCategory[]>(() => {
+    if (activeCategoryTab === 'all') {
+      return enabledResultCategories;
+    }
+
+    return enabledResultCategories.includes(activeCategoryTab) ? [activeCategoryTab] : [];
+  }, [activeCategoryTab, enabledResultCategories]);
   const selectedPlaceId =
     selectedPlace && visiblePlaces.some((place) => place.id === selectedPlace.id) ? selectedPlace.id : null;
   const searchRefreshNeeded =
@@ -132,9 +145,11 @@ export default function App() {
         />
 
         <QuickFilters
+          activeCategoryTab={activeCategoryTab}
           settings={searchState.settings}
           resultCount={visiblePlaces.length}
           searchRefreshNeeded={searchRefreshNeeded}
+          onCategoryTabChange={setActiveCategoryTab}
           onChange={searchState.updateSettings}
         />
 
