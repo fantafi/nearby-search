@@ -88,8 +88,14 @@ export default function App() {
 
     return enabledResultCategories.includes(activeCategoryTab) ? [activeCategoryTab] : [];
   }, [activeCategoryTab, enabledResultCategories]);
-  const selectedPlaceId =
-    selectedPlace && visiblePlaces.some((place) => place.id === selectedPlace.id) ? selectedPlace.id : null;
+  const visibleSelectedPlace = useMemo(() => {
+    if (!selectedPlace) {
+      return null;
+    }
+
+    return visiblePlaces.find((place) => place.id === selectedPlace.id) ?? null;
+  }, [selectedPlace, visiblePlaces]);
+  const selectedPlaceId = visibleSelectedPlace?.id ?? null;
   const searchRefreshNeeded =
     searchState.center !== null &&
     (searchState.settings.radiusKm > resultSettings.radiusKm ||
@@ -110,6 +116,10 @@ export default function App() {
 
   const handleSelectPlace = useCallback((place: Place) => {
     setSelectedPlace(place);
+  }, []);
+
+  const handleClearSelection = useCallback(() => {
+    setSelectedPlace(null);
   }, []);
 
   return (
@@ -183,7 +193,9 @@ export default function App() {
           center={searchState.center}
           places={visiblePlaces}
           radiusKm={searchState.settings.radiusKm}
+          selectedPlace={visibleSelectedPlace}
           selectedPlaceId={selectedPlaceId}
+          onClearSelection={handleClearSelection}
           onSelectPlace={handleSelectPlace}
         />
       </section>

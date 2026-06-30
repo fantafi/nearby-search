@@ -84,6 +84,47 @@ describe('App', () => {
     expect(screen.getByText('6 địa điểm trong bán kính 5 km')).toBeInTheDocument();
   });
 
+  it('opens and closes the map detail rail from a selected result', async () => {
+    const user = userEvent.setup();
+    const center = { lat: 10.776889, lng: 106.700806 };
+    await renderAppWithSamplePlaces([buildFoodPlace(1, center)]);
+
+    await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    expect(await screen.findByText('Quán ăn thử 1')).toBeInTheDocument();
+
+    const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
+    await user.click(within(resultsPanel).getByRole('button', { name: 'Chọn Quán ăn thử 1' }));
+
+    const rail = screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' });
+    expect(within(rail).getByText('Quán ăn thử 1')).toBeInTheDocument();
+    expect(within(rail).getByRole('link', { name: 'Chỉ đường' })).toHaveAttribute(
+      'href',
+      'https://example.test/directions/1',
+    );
+
+    await user.click(within(rail).getByRole('button', { name: 'Đóng chi tiết địa điểm' }));
+
+    expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
+  });
+
+  it('closes the map detail rail when the selected result is filtered out', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+
+    await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    expect(await screen.findByText('Chợ Bến Thành')).toBeInTheDocument();
+
+    const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
+    await user.click(within(resultsPanel).getByRole('button', { name: 'Chọn Chợ Bến Thành' }));
+    expect(screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Công viên' }));
+
+    expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
+  });
+
   it('category tabs switch result list and map markers to a single category view', async () => {
     const user = userEvent.setup();
     const { container } = await renderApp();
