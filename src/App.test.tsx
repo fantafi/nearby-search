@@ -106,6 +106,10 @@ describe('App', () => {
     await user.click(within(rail).getByRole('button', { name: 'Đóng chi tiết địa điểm' }));
 
     expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
+    expect(within(resultsPanel).getByRole('button', { name: 'Chọn Quán ăn thử 1' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
   });
 
   it('closes the map detail rail when the selected result is filtered out', async () => {
@@ -121,6 +125,27 @@ describe('App', () => {
     expect(screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).toBeInTheDocument();
 
     await user.click(screen.getByRole('tab', { name: 'Công viên' }));
+
+    expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
+  });
+
+  it('keeps the map detail rail closed when returning to all results after filtering out the selected result', async () => {
+    const user = userEvent.setup();
+    await renderApp();
+
+    await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
+    await user.click(screen.getByRole('button', { name: 'Tìm' }));
+    expect(await screen.findByText('Chợ Bến Thành')).toBeInTheDocument();
+
+    const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
+    await user.click(within(resultsPanel).getByRole('button', { name: 'Chọn Chợ Bến Thành' }));
+    expect(screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Công viên' }));
+
+    expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('tab', { name: 'Tất cả' }));
 
     expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
   });

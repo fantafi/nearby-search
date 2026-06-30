@@ -1,5 +1,5 @@
 import { MapPin, Settings } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { MapView } from './components/MapView';
 import { QuickFilters, type CategoryTab } from './components/QuickFilters';
 import { ResultsPanel } from './components/ResultsPanel';
@@ -121,6 +121,12 @@ export default function App() {
   const handleClearSelection = useCallback(() => {
     setSelectedPlace(null);
   }, []);
+
+  useEffect(() => {
+    if (selectedPlace && !visibleSelectedPlace) {
+      setSelectedPlace(null);
+    }
+  }, [selectedPlace, visibleSelectedPlace]);
 
   return (
     <main className="grid min-h-screen grid-cols-1 gap-4 p-3 text-atlas-ink md:grid-cols-[minmax(360px,420px)_minmax(0,1fr)] md:grid-rows-[auto_minmax(0,1fr)] md:p-4">
