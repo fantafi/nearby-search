@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Coordinate, Place } from '../domain/amenities';
@@ -64,7 +64,9 @@ describe('MapView', () => {
         center={null}
         places={[]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -80,7 +82,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -116,7 +120,9 @@ describe('MapView', () => {
           center={center}
           places={[samplePlace]}
           radiusKm={5}
+          selectedPlace={null}
           selectedPlaceId={null}
+          onClearSelection={() => undefined}
           onSelectPlace={() => undefined}
         />,
       );
@@ -149,7 +155,9 @@ describe('MapView', () => {
         center={center}
         places={[northernPlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -164,7 +172,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -181,7 +191,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={samplePlace}
         selectedPlaceId={samplePlace.id}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -199,7 +211,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={onSelectPlace}
       />,
     );
@@ -207,6 +221,98 @@ describe('MapView', () => {
     await user.click(screen.getByTitle('Nhà hàng Ngon'));
 
     expect(onSelectPlace).toHaveBeenCalledWith(samplePlace);
+  });
+
+  it('does not render the selected place rail when no place is selected', () => {
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={null}
+        selectedPlaceId={null}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
+  });
+
+  it('renders a navigation-first selected place rail on the fallback map', () => {
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={samplePlace}
+        selectedPlaceId={samplePlace.id}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    const rail = screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' });
+    const directions = within(rail).getByRole('link', { name: 'Chỉ đường' });
+    const maps = within(rail).getByRole('link', { name: 'Mở Maps' });
+
+    expect(rail).toHaveTextContent('Nhà hàng Ngon');
+    expect(rail).toHaveTextContent('520 m');
+    expect(rail).toHaveTextContent('160 Pasteur');
+    expect(directions).toHaveAttribute('href', samplePlace.directionsUrl);
+    expect(directions).toHaveClass('bg-atlas-teal');
+    expect(maps).toHaveAttribute('href', samplePlace.mapsUrl);
+  });
+
+  it('closes the selected place rail from its close control', async () => {
+    const user = userEvent.setup();
+    const onClearSelection = vi.fn();
+
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={samplePlace}
+        selectedPlaceId={samplePlace.id}
+        onClearSelection={onClearSelection}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    const rail = screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' });
+    await user.click(within(rail).getByRole('button', { name: 'Đóng chi tiết địa điểm' }));
+
+    expect(onClearSelection).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders the same selected place rail on the Google map path', async () => {
+    const { googleMaps, mapConstructor } = createFakeGoogleMaps();
+    mockLoadGoogleMaps.mockResolvedValue(googleMaps);
+
+    render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={samplePlace}
+        selectedPlaceId={samplePlace.id}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    const rail = screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' });
+    expect(within(rail).getByText('Nhà hàng Ngon')).toBeInTheDocument();
+    expect(within(rail).getByRole('link', { name: 'Chỉ đường' })).toHaveAttribute(
+      'href',
+      samplePlace.directionsUrl,
+    );
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
   });
 
   it('falls back to the illustrative map when Google auth fails', async () => {
@@ -218,7 +324,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -240,7 +348,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -254,7 +364,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={samplePlace.id}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );
@@ -274,7 +386,9 @@ describe('MapView', () => {
         center={center}
         places={[samplePlace]}
         radiusKm={5}
+        selectedPlace={null}
         selectedPlaceId={null}
+        onClearSelection={() => undefined}
         onSelectPlace={() => undefined}
       />,
     );

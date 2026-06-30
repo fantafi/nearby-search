@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { ExternalLink, MapPinned, X } from 'lucide-react';
 import { AMENITY_COLORS, type Coordinate, type Place } from '../domain/amenities';
+import { formatDistance } from '../domain/geo';
 import { loadGoogleMaps } from '../providers/googleMapsLoader';
 
 type MapViewProps = {
@@ -7,7 +9,9 @@ type MapViewProps = {
   center: Coordinate | null;
   places: Place[];
   radiusKm: number;
+  selectedPlace: Place | null;
   selectedPlaceId: string | null;
+  onClearSelection: () => void;
   onSelectPlace: (place: Place) => void;
 };
 
@@ -113,7 +117,72 @@ function buildGoogleMarkerIcon(googleMaps: typeof google, color: string, isSelec
   };
 }
 
-export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onSelectPlace }: MapViewProps) {
+type SelectedPlaceRailProps = {
+  place: Place;
+  onClearSelection: () => void;
+};
+
+function SelectedPlaceRail({ place, onClearSelection }: SelectedPlaceRailProps) {
+  return (
+    <aside
+      aria-label="Chi tiết địa điểm đã chọn"
+      className="map-detail-rail absolute bottom-3 left-3 right-3 z-[4] max-h-[45%] overflow-auto rounded-atlas-lg border border-atlas-line bg-white/95 p-3 text-atlas-ink shadow-atlas backdrop-blur md:bottom-auto md:left-auto md:right-4 md:top-20 md:w-[min(280px,calc(100%-2rem))] md:max-h-[calc(100%-7rem)]"
+    >
+      <div className="mb-2 flex items-start justify-between gap-2">
+        <div className="min-w-0">
+          <p className="text-xs font-black text-atlas-tealDark">{formatDistance(place.distanceMeters)}</p>
+          <h2 className="m-0 mt-1 text-base font-black leading-5 text-atlas-ink">{place.name}</h2>
+        </div>
+        <button
+          type="button"
+          aria-label="Đóng chi tiết địa điểm"
+          className="grid size-8 shrink-0 place-items-center rounded-atlas border border-atlas-line bg-white text-atlas-muted transition hover:border-atlas-teal hover:text-atlas-tealDark"
+          onClick={onClearSelection}
+        >
+          <X size={15} aria-hidden="true" />
+        </button>
+      </div>
+
+      <p className="mb-3 text-sm font-semibold leading-5 text-atlas-muted">{place.address}</p>
+
+      <div className="grid gap-2">
+        <a
+          href={place.directionsUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Chỉ đường"
+          title="Chỉ đường"
+          className="flex min-h-10 items-center justify-center gap-2 rounded-atlas bg-atlas-teal px-3 py-2 text-sm font-black text-white shadow-atlas-soft transition hover:bg-atlas-tealDark"
+        >
+          <MapPinned size={16} aria-hidden="true" />
+          <span>Chỉ đường</span>
+        </a>
+        <a
+          href={place.mapsUrl}
+          target="_blank"
+          rel="noreferrer"
+          aria-label="Mở Maps"
+          title="Mở Maps"
+          className="flex min-h-9 items-center justify-center gap-2 rounded-atlas border border-atlas-line bg-white px-3 py-2 text-sm font-black text-atlas-muted transition hover:border-atlas-teal hover:text-atlas-tealDark"
+        >
+          <ExternalLink size={15} aria-hidden="true" />
+          <span>Mở Maps</span>
+        </a>
+      </div>
+    </aside>
+  );
+}
+
+export function MapView({
+  apiKey,
+  center,
+  places,
+  radiusKm,
+  selectedPlace,
+  selectedPlaceId,
+  onClearSelection,
+  onSelectPlace,
+}: MapViewProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
   const googleApiRef = useRef<typeof google | null>(null);
   const googleMapRef = useRef<google.maps.Map | null>(null);
@@ -288,6 +357,7 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
             <span>{radiusKm} km</span>
           </div>
         </div>
+        {selectedPlace ? <SelectedPlaceRail place={selectedPlace} onClearSelection={onClearSelection} /> : null}
       </section>
     );
   }
@@ -336,6 +406,7 @@ export function MapView({ apiKey, center, places, radiusKm, selectedPlaceId, onS
           />
         );
       })}
+      {selectedPlace ? <SelectedPlaceRail place={selectedPlace} onClearSelection={onClearSelection} /> : null}
     </section>
   );
 }
