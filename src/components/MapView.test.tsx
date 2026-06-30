@@ -28,26 +28,54 @@ const samplePlace: Place = {
 function createFakeGoogleMaps() {
   const listenerRemove = vi.fn();
   const markerSetMap = vi.fn();
-  const markerAddListener = vi.fn(() => ({ remove: listenerRemove }));
-  const mapConstructor = vi.fn();
+  const markerClickHandlers: Array<() => void> = [];
+  const markerAddListener = vi.fn((eventName: string, handler: () => void) => {
+    if (eventName === 'click') {
+      markerClickHandlers.push(handler);
+    }
+    return { remove: listenerRemove };
+  });
+  const mapFitBounds = vi.fn();
+  const mapPanTo = vi.fn();
+  const mapSetCenter = vi.fn();
+  const boundsExtend = vi.fn();
+  const mapConstructor = vi.fn(function MockMap() {
+    return {
+      fitBounds: mapFitBounds,
+      panTo: mapPanTo,
+      setCenter: mapSetCenter,
+    };
+  });
   const markerConstructor = vi.fn(() => ({
     addListener: markerAddListener,
     setMap: markerSetMap,
   }));
+  const latLngBoundsConstructor = vi.fn(function MockLatLngBounds() {
+    return {
+      extend: boundsExtend,
+    };
+  });
 
   return {
     googleMaps: {
       maps: {
+        LatLngBounds: latLngBoundsConstructor,
         Map: mapConstructor,
         Marker: markerConstructor,
         SymbolPath: { CIRCLE: 'circle' },
       },
     } as unknown as typeof google,
-    mapConstructor,
-    markerConstructor,
-    markerAddListener,
-    markerSetMap,
+    boundsExtend,
+    latLngBoundsConstructor,
     listenerRemove,
+    mapConstructor,
+    mapFitBounds,
+    mapPanTo,
+    mapSetCenter,
+    markerClickHandlers,
+    markerAddListener,
+    markerConstructor,
+    markerSetMap,
   };
 }
 
@@ -330,6 +358,96 @@ describe('MapView', () => {
       samplePlace.directionsUrl,
     );
     await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+  });
+
+  it('fits Google map bounds around the searched center and visible places', async () => {
+    const { boundsExtend, googleMaps, latLngBoundsConstructor, mapFitBounds, mapConstructor } = createFakeGoogleMaps();
+    mockLoadGoogleMaps.mockResolvedValue(googleMaps);
+
+    render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={null}
+        selectedPlaceId={null}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mapFitBounds).toHaveBeenCalledTimes(1));
+
+    expect(latLngBoundsConstructor).toHaveBeenCalledTimes(1);
+    expect(boundsExtend).toHaveBeenCalledWith(center);
+    expect(boundsExtend).toHaveBeenCalledWith(samplePlace.location);
+    expect(mapFitBounds).toHaveBeenCalledWith(expect.any(Object), 56);
+  });
+
+  it('pans Google map to the selected place without recreating the map instance', async () => {
+    const { googleMaps, mapConstructor, mapPanTo } = createFakeGoogleMaps();
+    mockLoadGoogleMaps.mockResolvedValue(googleMaps);
+
+    const { rerender } = render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={null}
+        selectedPlaceId={null}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+
+    rerender(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={samplePlace}
+        selectedPlaceId={samplePlace.id}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(mapPanTo).toHaveBeenCalledWith(samplePlace.location));
+    expect(mapConstructor).toHaveBeenCalledTimes(1);
+  });
+
+  it('selects a Google marker with its place', async () => {
+    const { googleMaps, mapConstructor, markerClickHandlers } = createFakeGoogleMaps();
+    const onSelectPlace = vi.fn();
+    mockLoadGoogleMaps.mockResolvedValue(googleMaps);
+
+    render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={null}
+        selectedPlaceId={null}
+        onClearSelection={() => undefined}
+        onSelectPlace={onSelectPlace}
+      />,
+    );
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(markerClickHandlers).toHaveLength(1));
+
+    act(() => {
+      markerClickHandlers[0]();
+    });
+
+    expect(onSelectPlace).toHaveBeenCalledWith(samplePlace);
   });
 
   it('falls back to the illustrative map when Google auth fails', async () => {

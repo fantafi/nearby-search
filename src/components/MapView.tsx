@@ -117,6 +117,23 @@ function buildGoogleMarkerIcon(googleMaps: typeof google, color: string, isSelec
   };
 }
 
+function fitGoogleMapToPlaces(
+  googleMaps: typeof google,
+  map: google.maps.Map,
+  center: Coordinate,
+  places: Place[],
+) {
+  if (places.length === 0) {
+    map.setCenter?.(center);
+    return;
+  }
+
+  const bounds = new googleMaps.maps.LatLngBounds();
+  bounds.extend(center);
+  places.forEach((place) => bounds.extend(place.location));
+  map.fitBounds(bounds, 56);
+}
+
 type SelectedPlaceRailProps = {
   place: Place;
   onClearSelection: () => void;
@@ -257,7 +274,12 @@ export function MapView({
           return;
         }
 
-        if (!googleMaps.maps?.Map || !googleMaps.maps?.Marker || !googleMaps.maps?.SymbolPath) {
+        if (
+          !googleMaps.maps?.LatLngBounds ||
+          !googleMaps.maps?.Map ||
+          !googleMaps.maps?.Marker ||
+          !googleMaps.maps?.SymbolPath
+        ) {
           setGoogleMapsFailed(true);
           return;
         }
@@ -291,6 +313,27 @@ export function MapView({
       isMounted = false;
     };
   }, [apiKey, center, googleMapsFailed, hasApiKey]);
+
+  useEffect(() => {
+    const googleMaps = googleApiRef.current;
+    const map = googleMapRef.current;
+
+    if (!center || !hasApiKey || googleMapsFailed || !googleMaps || !map) {
+      return;
+    }
+
+    fitGoogleMapToPlaces(googleMaps, map, center, places);
+  }, [center, googleMapReadyVersion, googleMapsFailed, hasApiKey, places]);
+
+  useEffect(() => {
+    const map = googleMapRef.current;
+
+    if (!center || !hasApiKey || googleMapsFailed || !map || !selectedPlace) {
+      return;
+    }
+
+    map.panTo?.(selectedPlace.location);
+  }, [center, googleMapsFailed, hasApiKey, selectedPlace]);
 
   useEffect(() => {
     const googleMaps = googleApiRef.current;
