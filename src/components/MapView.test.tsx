@@ -240,6 +240,23 @@ describe('MapView', () => {
     expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
   });
 
+  it('does not render the selected place rail when the selected marker id does not match', () => {
+    render(
+      <MapView
+        apiKey=""
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={samplePlace}
+        selectedPlaceId={null}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
+  });
+
   it('renders a navigation-first selected place rail on the fallback map', () => {
     render(
       <MapView
@@ -262,7 +279,7 @@ describe('MapView', () => {
     expect(rail).toHaveTextContent('520 m');
     expect(rail).toHaveTextContent('160 Pasteur');
     expect(directions).toHaveAttribute('href', samplePlace.directionsUrl);
-    expect(directions).toHaveClass('bg-atlas-teal');
+    expect(directions).toHaveClass('bg-atlas-tealDark');
     expect(maps).toHaveAttribute('href', samplePlace.mapsUrl);
   });
 

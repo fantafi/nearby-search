@@ -9,9 +9,9 @@ type MapViewProps = {
   center: Coordinate | null;
   places: Place[];
   radiusKm: number;
-  selectedPlace: Place | null;
+  selectedPlace?: Place | null;
   selectedPlaceId: string | null;
-  onClearSelection: () => void;
+  onClearSelection?: () => void;
   onSelectPlace: (place: Place) => void;
 };
 
@@ -152,7 +152,7 @@ function SelectedPlaceRail({ place, onClearSelection }: SelectedPlaceRailProps) 
           rel="noreferrer"
           aria-label="Chỉ đường"
           title="Chỉ đường"
-          className="flex min-h-10 items-center justify-center gap-2 rounded-atlas bg-atlas-teal px-3 py-2 text-sm font-black text-white shadow-atlas-soft transition hover:bg-atlas-tealDark"
+          className="flex min-h-10 items-center justify-center gap-2 rounded-atlas bg-atlas-tealDark px-3 py-2 text-sm font-black text-white shadow-atlas-soft transition hover:bg-atlas-ink"
         >
           <MapPinned size={16} aria-hidden="true" />
           <span>Chỉ đường</span>
@@ -178,9 +178,9 @@ export function MapView({
   center,
   places,
   radiusKm,
-  selectedPlace,
+  selectedPlace = null,
   selectedPlaceId,
-  onClearSelection,
+  onClearSelection = () => undefined,
   onSelectPlace,
 }: MapViewProps) {
   const mapRef = useRef<HTMLDivElement | null>(null);
@@ -190,6 +190,10 @@ export function MapView({
   const [googleMapsFailed, setGoogleMapsFailed] = useState(false);
   const [googleMapReadyVersion, setGoogleMapReadyVersion] = useState(0);
   const hasApiKey = apiKey.trim().length > 0;
+  const selectedPlaceRail =
+    selectedPlace && selectedPlace.id === selectedPlaceId ? (
+      <SelectedPlaceRail place={selectedPlace} onClearSelection={onClearSelection} />
+    ) : null;
 
   const fallbackMarkers = useMemo(() => {
     if (!center) {
@@ -357,7 +361,7 @@ export function MapView({
             <span>{radiusKm} km</span>
           </div>
         </div>
-        {selectedPlace ? <SelectedPlaceRail place={selectedPlace} onClearSelection={onClearSelection} /> : null}
+        {selectedPlaceRail}
       </section>
     );
   }
@@ -406,7 +410,7 @@ export function MapView({
           />
         );
       })}
-      {selectedPlace ? <SelectedPlaceRail place={selectedPlace} onClearSelection={onClearSelection} /> : null}
+      {selectedPlaceRail}
     </section>
   );
 }
