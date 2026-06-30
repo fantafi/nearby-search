@@ -328,12 +328,12 @@ export function MapView({
   useEffect(() => {
     const map = googleMapRef.current;
 
-    if (!center || !hasApiKey || googleMapsFailed || !map || !selectedPlace) {
+    if (!center || !hasApiKey || googleMapsFailed || !map || !selectedPlace || selectedPlace.id !== selectedPlaceId) {
       return;
     }
 
     map.panTo?.(selectedPlace.location);
-  }, [center, googleMapsFailed, hasApiKey, selectedPlace]);
+  }, [center, googleMapReadyVersion, googleMapsFailed, hasApiKey, selectedPlace, selectedPlaceId]);
 
   useEffect(() => {
     const googleMaps = googleApiRef.current;

@@ -386,6 +386,30 @@ describe('MapView', () => {
     expect(mapFitBounds).toHaveBeenCalledWith(expect.any(Object), 56);
   });
 
+  it('centers Google map without bounds when no places are visible', async () => {
+    const { googleMaps, latLngBoundsConstructor, mapConstructor, mapFitBounds, mapSetCenter } = createFakeGoogleMaps();
+    mockLoadGoogleMaps.mockResolvedValue(googleMaps);
+
+    render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[]}
+        radiusKm={5}
+        selectedPlace={null}
+        selectedPlaceId={null}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(mapSetCenter).toHaveBeenCalledWith(center));
+
+    expect(latLngBoundsConstructor).not.toHaveBeenCalled();
+    expect(mapFitBounds).not.toHaveBeenCalled();
+  });
+
   it('pans Google map to the selected place without recreating the map instance', async () => {
     const { googleMaps, mapConstructor, mapPanTo } = createFakeGoogleMaps();
     mockLoadGoogleMaps.mockResolvedValue(googleMaps);
@@ -418,6 +442,41 @@ describe('MapView', () => {
       />,
     );
 
+    await waitFor(() => expect(mapPanTo).toHaveBeenCalledWith(samplePlace.location));
+    expect(mapConstructor).toHaveBeenCalledTimes(1);
+  });
+
+  it('pans to an already-selected Google place after the map loads', async () => {
+    const { googleMaps, mapConstructor, mapPanTo } = createFakeGoogleMaps();
+    let resolveGoogleMaps: (googleMaps: typeof google) => void = () => {
+      throw new Error('Google Maps resolver was not initialized.');
+    };
+    const googleMapsPromise = new Promise<typeof google>((resolve) => {
+      resolveGoogleMaps = resolve;
+    });
+    mockLoadGoogleMaps.mockReturnValue(googleMapsPromise);
+
+    render(
+      <MapView
+        apiKey="valid-key"
+        center={center}
+        places={[samplePlace]}
+        radiusKm={5}
+        selectedPlace={samplePlace}
+        selectedPlaceId={samplePlace.id}
+        onClearSelection={() => undefined}
+        onSelectPlace={() => undefined}
+      />,
+    );
+
+    expect(mapConstructor).not.toHaveBeenCalled();
+
+    await act(async () => {
+      resolveGoogleMaps(googleMaps);
+      await googleMapsPromise;
+    });
+
+    await waitFor(() => expect(mapConstructor).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(mapPanTo).toHaveBeenCalledWith(samplePlace.location));
     expect(mapConstructor).toHaveBeenCalledTimes(1);
   });
