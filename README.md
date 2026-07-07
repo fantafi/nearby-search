@@ -31,6 +31,30 @@ pnpm lint
 pnpm build
 ```
 
+## Cloudflare Pages CI/CD
+
+This repository includes a GitHub Actions workflow at `.github/workflows/cloudflare-pages.yml`.
+
+The workflow runs on pull requests, pushes to `main`, and manual dispatches. Pull requests run install, lint, tests, and build. Pushes to `main` and manual dispatches also deploy the built `dist` directory to Cloudflare Pages.
+
+Create a Cloudflare Pages project named:
+
+```text
+nearby-amenities-search
+```
+
+If you choose a different Cloudflare Pages project name, update `CLOUDFLARE_PROJECT_NAME` in `.github/workflows/cloudflare-pages.yml`.
+
+Add these GitHub repository secrets:
+
+```text
+CLOUDFLARE_ACCOUNT_ID
+CLOUDFLARE_API_TOKEN
+VITE_GOOGLE_MAPS_API_KEY
+```
+
+`CLOUDFLARE_API_TOKEN` should have permission to deploy Cloudflare Pages for the target account. `VITE_GOOGLE_MAPS_API_KEY` is optional for sample-data mode, but should be set for production Google Maps results. For public deployment, restrict the Google Maps key by HTTP referrer in Google Cloud Console.
+
 ## Manual QA
 
 - Search with no API key and confirm the sample-data notice appears.
