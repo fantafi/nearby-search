@@ -1,5 +1,12 @@
+import { Button } from '@astryxdesign/core/Button';
+import { EmptyState } from '@astryxdesign/core/EmptyState';
+import { Link } from '@astryxdesign/core/Link';
+import { List, ListItem } from '@astryxdesign/core/List';
+import { HStack, Stack, VStack } from '@astryxdesign/core/Stack';
+import { Text } from '@astryxdesign/core/Text';
+import { Token } from '@astryxdesign/core/Token';
 import { ExternalLink, MapPinned } from 'lucide-react';
-import { AMENITY_COLORS, AMENITY_LABELS, type AmenityCategory, type Place } from '../domain/amenities';
+import { AMENITY_LABELS, type AmenityCategory, type Place } from '../domain/amenities';
 import { formatDistance } from '../domain/geo';
 import type { PlacesByCategory } from '../domain/placeNormalizer';
 
@@ -10,83 +17,82 @@ type ResultsPanelProps = {
   onSelectPlace: (place: Place) => void;
 };
 
+const RESULT_GROUP_LABELS: Record<AmenityCategory, string> = {
+  school: 'Trường học',
+  market: 'Siêu thị',
+  hospital: 'Bệnh viện',
+  park: 'Công viên',
+  food: 'Nhà hàng',
+};
+
+function ResultActions({ place }: { place: Place }) {
+  return (
+    <HStack gap={1} vAlign="center">
+      <Link href={place.mapsUrl} target="_blank" rel="noopener noreferrer" label="Mở Maps" tooltip="Mở Maps">
+        <ExternalLink size={15} aria-hidden="true" />
+      </Link>
+      <Link href={place.directionsUrl} target="_blank" rel="noopener noreferrer" label="Chỉ đường" tooltip="Chỉ đường">
+        <MapPinned size={15} aria-hidden="true" />
+      </Link>
+    </HStack>
+  );
+}
+
 export function ResultsPanel({ groupedPlaces, enabledCategories, selectedPlaceId, onSelectPlace }: ResultsPanelProps) {
   return (
-    <section className="grid gap-3" aria-label="Kết quả gần địa điểm">
+    <Stack as="section" gap={4} aria-label="Kết quả gần địa điểm">
       {enabledCategories.map((category) => {
         const places = groupedPlaces[category] ?? [];
+        const groupLabel = RESULT_GROUP_LABELS[category] ?? AMENITY_LABELS[category];
+        const header = (
+          <HStack hAlign="between" vAlign="center" gap={3} width="100%">
+            <Text type="label">{groupLabel}</Text>
+            <Stack as="span" aria-hidden="true">
+              <Token label={`${places.length}`} size="sm" color="gray" />
+            </Stack>
+          </HStack>
+        );
 
         return (
-          <div className="rounded-atlas-lg border border-atlas-line bg-white/85 p-3 shadow-atlas-soft" key={category}>
-            <h2 className="mb-2 flex items-center gap-2 text-sm font-black text-atlas-ink">
-              <span className="size-2.5 rounded-full" style={{ background: AMENITY_COLORS[category] }} />
-              {AMENITY_LABELS[category]}
-            </h2>
+          <List key={category} header={header} hasDividers density="compact">
             {places.length === 0 ? (
-              <p className="rounded-atlas bg-atlas-canvas px-3 py-3 text-sm font-semibold leading-5 text-atlas-muted">
-                Chưa có kết quả trong bán kính này.
-              </p>
+              <ListItem
+                label="Chưa có kết quả"
+                description={
+                  <EmptyState
+                    title="Chưa có kết quả"
+                    description="Không có địa điểm trong bán kính và bộ lọc hiện tại."
+                    isCompact
+                  />
+                }
+              />
             ) : (
-              <div>
-                {places.map((place) => (
-                  <article
-                    className={`group flex items-start gap-2.5 border-t border-atlas-line py-3 first:border-t-0 ${
-                      selectedPlaceId === place.id ? 'rounded-atlas bg-atlas-tealSoft px-2 ring-1 ring-atlas-teal/30' : ''
-                    }`}
-                    key={place.id}
-                  >
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-start justify-between gap-2">
-                        <h3 className="m-0 min-w-0">
-                          <button
-                            type="button"
-                            className="block w-full text-left text-[0.95rem] font-black leading-5 text-atlas-ink transition hover:text-atlas-tealDark"
-                            aria-label={`Chọn ${place.name}`}
-                            aria-pressed={selectedPlaceId === place.id}
-                            onClick={() => onSelectPlace(place)}
-                          >
-                            {place.name}
-                          </button>
-                        </h3>
-                        <strong className="shrink-0 rounded-full bg-atlas-canvas px-2 py-1 text-xs font-black text-atlas-tealDark">
-                          {formatDistance(place.distanceMeters)}
-                        </strong>
-                      </div>
-                      <p className="mt-1 text-sm font-medium leading-5 text-atlas-muted">{place.address}</p>
-                    </div>
-                    <div className="flex shrink-0 flex-col gap-1.5">
-                      <a
-                        href={place.mapsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Mở Maps"
-                        title="Mở Maps"
-                        className="grid size-8 place-items-center rounded-atlas border border-atlas-line bg-white text-atlas-muted transition hover:border-atlas-teal hover:text-atlas-tealDark"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <ExternalLink size={14} />
-                        <span className="sr-only">Mở Maps</span>
-                      </a>
-                      <a
-                        href={place.directionsUrl}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label="Chỉ đường"
-                        title="Chỉ đường"
-                        className="grid size-8 place-items-center rounded-atlas border border-atlas-line bg-white text-atlas-muted transition hover:border-atlas-teal hover:text-atlas-tealDark"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        <MapPinned size={14} />
-                        <span className="sr-only">Chỉ đường</span>
-                      </a>
-                    </div>
-                  </article>
-                ))}
-              </div>
+              places.map((place) => (
+                <ListItem
+                  key={place.id}
+                  label={place.name}
+                  description={place.address}
+                  isSelected={selectedPlaceId === place.id}
+                  startContent={
+                    <Button
+                      label={`Chọn ${place.name}`}
+                      variant={selectedPlaceId === place.id ? 'primary' : 'ghost'}
+                      size="sm"
+                      onClick={() => onSelectPlace(place)}
+                    />
+                  }
+                  endContent={
+                    <VStack gap={2} hAlign="end">
+                      <Token label={formatDistance(place.distanceMeters)} size="sm" color="teal" />
+                      <ResultActions place={place} />
+                    </VStack>
+                  }
+                />
+              ))
             )}
-          </div>
+          </List>
         );
       })}
-    </section>
+    </Stack>
   );
 }

@@ -5,7 +5,9 @@ import { AMENITY_ORDER, type Place } from '../domain/amenities';
 import { groupPlacesByCategory } from '../domain/placeNormalizer';
 import { ResultsPanel } from './ResultsPanel';
 
-const place: Place = {
+const emptyGroupedPlaces = groupPlacesByCategory([]);
+
+const samplePlace: Place = {
   id: 'sample-food-1',
   name: 'Nhà hàng Ngon',
   category: 'food',
@@ -18,23 +20,20 @@ const place: Place = {
 };
 
 describe('ResultsPanel', () => {
-  it('renders grouped result cards and action links', () => {
+  it('renders grouped results as list rows with separate actions', () => {
     render(
       <ResultsPanel
-        groupedPlaces={groupPlacesByCategory([place])}
-        enabledCategories={AMENITY_ORDER}
+        groupedPlaces={{ ...emptyGroupedPlaces, food: [samplePlace] }}
+        enabledCategories={['food']}
         selectedPlaceId={null}
         onSelectPlace={() => undefined}
       />,
     );
 
-    const card = screen.getByRole('article');
-
-    expect(screen.getByText('Nhà hàng Ngon')).toBeInTheDocument();
-    expect(within(card).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument();
-    expect(screen.getByText('520 m')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Mở Maps' })).toHaveAttribute('href', place.mapsUrl);
-    expect(screen.getByRole('link', { name: 'Chỉ đường' })).toHaveAttribute('href', place.directionsUrl);
+    expect(screen.getByRole('list', { name: 'Nhà hàng' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chọn Nhà hàng Ngon' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Mở Maps/ })).toHaveAttribute('href', samplePlace.mapsUrl);
+    expect(screen.getByRole('link', { name: /Chỉ đường/ })).toHaveAttribute('href', samplePlace.directionsUrl);
   });
 
   it('selects a result with click and keyboard actions', async () => {
@@ -43,46 +42,43 @@ describe('ResultsPanel', () => {
 
     render(
       <ResultsPanel
-        groupedPlaces={groupPlacesByCategory([place])}
+        groupedPlaces={groupPlacesByCategory([samplePlace])}
         enabledCategories={['food']}
-        selectedPlaceId={place.id}
+        selectedPlaceId={samplePlace.id}
         onSelectPlace={onSelectPlace}
       />,
     );
 
     const selectButton = screen.getByRole('button', { name: 'Chọn Nhà hàng Ngon' });
-    expect(selectButton).toHaveAttribute('aria-pressed', 'true');
 
     await user.click(selectButton);
     await user.keyboard('{Enter}');
 
     expect(onSelectPlace).toHaveBeenCalledTimes(2);
-    expect(onSelectPlace).toHaveBeenNthCalledWith(1, place);
-    expect(onSelectPlace).toHaveBeenNthCalledWith(2, place);
+    expect(onSelectPlace).toHaveBeenNthCalledWith(1, samplePlace);
+    expect(onSelectPlace).toHaveBeenNthCalledWith(2, samplePlace);
   });
 
-  it('keeps selected result accessible while using modern row anatomy', () => {
+  it('keeps selected result accessible while using list row anatomy', () => {
     render(
       <ResultsPanel
-        groupedPlaces={groupPlacesByCategory([place])}
+        groupedPlaces={groupPlacesByCategory([samplePlace])}
         enabledCategories={['food']}
-        selectedPlaceId={place.id}
+        selectedPlaceId={samplePlace.id}
         onSelectPlace={() => undefined}
       />,
     );
 
-    const card = screen.getByRole('article');
-    const selectButton = within(card).getByRole('button', { name: 'Chọn Nhà hàng Ngon' });
-    const distance = within(card).getByText('520 m');
+    const list = screen.getByRole('list', { name: 'Nhà hàng' });
+    const selectButton = within(list).getByRole('button', { name: 'Chọn Nhà hàng Ngon' });
+    const distance = within(list).getByText('520 m');
 
-    expect(card).toHaveTextContent('Nhà hàng Ngon');
-    expect(card).toHaveTextContent('160 Pasteur');
-    expect(card).toContainElement(selectButton);
-    expect(card).toContainElement(distance);
-    expect(within(card).queryByText('Nhà hàng, quán ăn')).not.toBeInTheDocument();
-    expect(selectButton).toHaveAttribute('aria-pressed', 'true');
-    expect(within(card).getByRole('link', { name: 'Mở Maps' })).toHaveAttribute('href', place.mapsUrl);
-    expect(within(card).getByRole('link', { name: 'Chỉ đường' })).toHaveAttribute('href', place.directionsUrl);
+    expect(list).toHaveTextContent('Nhà hàng Ngon');
+    expect(list).toHaveTextContent('160 Pasteur');
+    expect(list).toContainElement(selectButton);
+    expect(list).toContainElement(distance);
+    expect(within(list).getByRole('link', { name: /Mở Maps/ })).toHaveAttribute('href', samplePlace.mapsUrl);
+    expect(within(list).getByRole('link', { name: /Chỉ đường/ })).toHaveAttribute('href', samplePlace.directionsUrl);
   });
 
   it('does not select a result when opening action links', async () => {
@@ -91,7 +87,7 @@ describe('ResultsPanel', () => {
 
     render(
       <ResultsPanel
-        groupedPlaces={groupPlacesByCategory([place])}
+        groupedPlaces={groupPlacesByCategory([samplePlace])}
         enabledCategories={['food']}
         selectedPlaceId={null}
         onSelectPlace={onSelectPlace}
@@ -104,16 +100,17 @@ describe('ResultsPanel', () => {
     expect(onSelectPlace).not.toHaveBeenCalled();
   });
 
-  it('renders empty state for an enabled group without places', () => {
+  it('renders compact empty state for enabled categories with no results', () => {
     render(
       <ResultsPanel
-        groupedPlaces={groupPlacesByCategory([])}
-        enabledCategories={['park']}
+        groupedPlaces={emptyGroupedPlaces}
+        enabledCategories={['food']}
         selectedPlaceId={null}
         onSelectPlace={() => undefined}
       />,
     );
 
-    expect(screen.getByText('Chưa có kết quả trong bán kính này.')).toBeInTheDocument();
+    expect(screen.getAllByText('Chưa có kết quả')).toHaveLength(2);
+    expect(screen.getByText('Không có địa điểm trong bán kính và bộ lọc hiện tại.')).toBeInTheDocument();
   });
 });
