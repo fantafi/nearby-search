@@ -67,28 +67,33 @@ export function ResultsPanel({ groupedPlaces, enabledCategories, selectedPlaceId
                 }
               />
             ) : (
-              places.map((place) => (
-                <ListItem
-                  key={place.id}
-                  label={place.name}
-                  description={place.address}
-                  isSelected={selectedPlaceId === place.id}
-                  startContent={
-                    <Button
-                      label={`Chọn ${place.name}`}
-                      variant={selectedPlaceId === place.id ? 'primary' : 'ghost'}
-                      size="sm"
-                      onClick={() => onSelectPlace(place)}
-                    />
-                  }
-                  endContent={
-                    <VStack gap={2} hAlign="end">
-                      <Token label={formatDistance(place.distanceMeters)} size="sm" color="teal" />
-                      <ResultActions place={place} />
-                    </VStack>
-                  }
-                />
-              ))
+              places.map((place) => {
+                const isSelected = selectedPlaceId === place.id;
+
+                return (
+                  <ListItem
+                    key={place.id}
+                    label={place.name}
+                    description={place.address}
+                    isSelected={isSelected}
+                    startContent={
+                      <Button
+                        label={`Chọn ${place.name}`}
+                        variant={isSelected ? 'primary' : 'ghost'}
+                        size="sm"
+                        aria-pressed={isSelected}
+                        onClick={() => onSelectPlace(place)}
+                      />
+                    }
+                    endContent={
+                      <VStack gap={2} hAlign="end">
+                        <Token label={formatDistance(place.distanceMeters)} size="sm" color="teal" />
+                        <ResultActions place={place} />
+                      </VStack>
+                    }
+                  />
+                );
+              })
             )}
           </List>
         );

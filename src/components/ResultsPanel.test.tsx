@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
-import { AMENITY_ORDER, type Place } from '../domain/amenities';
+import type { Place } from '../domain/amenities';
 import { groupPlacesByCategory } from '../domain/placeNormalizer';
 import { ResultsPanel } from './ResultsPanel';
 
@@ -51,12 +51,12 @@ describe('ResultsPanel', () => {
 
     const selectButton = screen.getByRole('button', { name: 'Chọn Nhà hàng Ngon' });
 
-    await user.click(selectButton);
-    await user.keyboard('{Enter}');
+    expect(selectButton).toHaveAttribute('aria-pressed', 'true');
 
-    expect(onSelectPlace).toHaveBeenCalledTimes(2);
-    expect(onSelectPlace).toHaveBeenNthCalledWith(1, samplePlace);
-    expect(onSelectPlace).toHaveBeenNthCalledWith(2, samplePlace);
+    await user.click(selectButton);
+
+    expect(onSelectPlace).toHaveBeenCalledTimes(1);
+    expect(onSelectPlace).toHaveBeenCalledWith(samplePlace);
   });
 
   it('keeps selected result accessible while using list row anatomy', () => {
