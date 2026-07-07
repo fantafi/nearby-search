@@ -58,8 +58,9 @@ describe('App', () => {
     expect(screen.getByLabelText('Địa chỉ')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Cài đặt' })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('region', { name: 'Filter nhanh' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Tất cả' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('button', { name: '5 km' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('navigation', { name: 'Danh mục tiện ích' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tất cả' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('radio', { name: '5 km' })).toBeChecked();
   });
 
   it('opens detailed settings from the settings icon', async () => {
@@ -69,7 +70,8 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
 
     expect(screen.getByRole('button', { name: 'Cài đặt' })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('region', { name: 'Cài đặt tìm kiếm' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Bán kính')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Danh mục tiện ích' })).toBeInTheDocument();
   });
 
   it('searches with sample fallback when no Google Maps API key is configured', async () => {
@@ -124,7 +126,7 @@ describe('App', () => {
     await user.click(within(resultsPanel).getByRole('button', { name: 'Chọn Chợ Bến Thành' }));
     expect(screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Công viên' }));
+    await user.click(screen.getByRole('button', { name: 'Công viên' }));
 
     expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
   });
@@ -141,11 +143,11 @@ describe('App', () => {
     await user.click(within(resultsPanel).getByRole('button', { name: 'Chọn Chợ Bến Thành' }));
     expect(screen.getByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Công viên' }));
+    await user.click(screen.getByRole('button', { name: 'Công viên' }));
 
     expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Tất cả' }));
+    await user.click(screen.getByRole('button', { name: 'Tất cả' }));
 
     expect(screen.queryByRole('complementary', { name: 'Chi tiết địa điểm đã chọn' })).not.toBeInTheDocument();
   });
@@ -158,7 +160,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Tìm' }));
     expect(await screen.findByText('Công viên 30/4')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('tab', { name: 'Công viên' }));
+    await user.click(screen.getByRole('button', { name: 'Công viên' }));
 
     const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
     expect(within(resultsPanel).getByText('Công viên 30/4')).toBeInTheDocument();
@@ -177,7 +179,7 @@ describe('App', () => {
     await user.click(screen.getByRole('button', { name: 'Tìm' }));
     await screen.findByText('Chợ Bến Thành');
 
-    await user.click(screen.getByRole('button', { name: '10 km' }));
+    await user.click(screen.getByRole('radio', { name: '10 km' }));
 
     expect(screen.getByText('Tìm lại để cập nhật tiêu chí tìm kiếm.')).toBeInTheDocument();
   });
@@ -209,12 +211,14 @@ describe('App', () => {
     await renderApp();
 
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
-    await user.selectOptions(screen.getByLabelText('Số kết quả mỗi nhóm'), '5');
+    await user.click(screen.getByRole('combobox', { name: 'Số kết quả mỗi nhóm' }));
+    await user.click(screen.getByRole('option', { name: '5' }));
     await user.type(screen.getByLabelText('Địa chỉ'), 'Dinh Độc Lập');
     await user.click(screen.getByRole('button', { name: 'Tìm' }));
     expect(await screen.findByText('Chợ Bến Thành')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText('Số kết quả mỗi nhóm'), '10');
+    await user.click(screen.getByRole('combobox', { name: 'Số kết quả mỗi nhóm' }));
+    await user.click(screen.getByRole('option', { name: '10' }));
 
     expect(screen.getByText('Tìm lại để cập nhật tiêu chí tìm kiếm.')).toBeInTheDocument();
   });
@@ -229,7 +233,8 @@ describe('App', () => {
     expect(await screen.findByText('Quán ăn thử 6')).toBeInTheDocument();
 
     await user.click(screen.getByRole('button', { name: 'Cài đặt' }));
-    await user.selectOptions(screen.getByLabelText('Số kết quả mỗi nhóm'), '5');
+    await user.click(screen.getByRole('combobox', { name: 'Số kết quả mỗi nhóm' }));
+    await user.click(screen.getByRole('option', { name: '5' }));
 
     const resultsPanel = screen.getByRole('region', { name: 'Kết quả gần địa điểm' });
     expect(within(resultsPanel).getByText('Quán ăn thử 1')).toBeInTheDocument();

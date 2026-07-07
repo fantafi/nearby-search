@@ -33,6 +33,7 @@ describe('QuickFilters', () => {
       />,
     );
 
+    expect(screen.getByRole('navigation', { name: 'Danh mục tiện ích' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tất cả' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('radio', { name: '5 km' })).toBeChecked();
     expect(screen.getByText('5 km · 10/nhóm · 8 điểm')).toBeInTheDocument();
@@ -47,7 +48,7 @@ describe('QuickFilters', () => {
     expect(title).toBeInTheDocument();
     expect(title.tagName).toBe('SPAN');
     expect(summary.tagName).toBe('SPAN');
-    expect(screen.getByRole('navigation', { name: 'Tabs' })).toBeInTheDocument();
+    expect(screen.getByRole('navigation', { name: 'Danh mục tiện ích' })).toBeInTheDocument();
     expect(screen.getByRole('radiogroup', { name: 'Bán kính nhanh' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Tất cả' })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('button', { name: 'Siêu thị/chợ' })).not.toHaveAttribute('aria-current', 'page');

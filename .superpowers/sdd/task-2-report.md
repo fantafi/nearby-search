@@ -88,3 +88,51 @@ The installed Astryx `Selector` also uses a button-like `combobox` trigger rathe
 ## Concerns
 
 None.
+
+## Review Follow-up
+
+- Fixed the `QuickFilters` category selector label by adding `aria-label="Danh mục tiện ích"` to the Astryx `TabList`.
+- Updated `src/components/QuickFilters.test.tsx` and `src/App.test.tsx` to assert the real accessible name and current Astryx roles/controls.
+- Kept `src/test/setup.ts` scoped to a guarded jsdom shim, with a short note explaining the canvas patch is for Astryx spinner/loading internals.
+
+### Verification
+
+Focused control test:
+
+```bash
+PATH=/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin:$PATH pnpm test:run src/components/QuickFilters.test.tsx
+```
+
+Result: passed, 6 tests.
+
+Full test run:
+
+```bash
+PATH=/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin:$PATH pnpm test:run
+```
+
+Result: passed, 12 files / 81 tests.
+
+Lint:
+
+```bash
+PATH=/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin:$PATH pnpm lint
+```
+
+Result: passed.
+
+Build:
+
+```bash
+PATH=/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin:$PATH pnpm build
+```
+
+Result: passed.
+
+Astryx doctor:
+
+```bash
+PATH=/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/node/bin:/Users/taiph/.cache/codex-runtimes/codex-primary-runtime/dependencies/bin:$PATH pnpm exec astryx doctor
+```
+
+Result: passed with 1 warning about missing `@astryxdesign/theme-*` packages and no failures.

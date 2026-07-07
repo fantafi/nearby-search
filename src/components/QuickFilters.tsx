@@ -41,6 +41,7 @@ export function QuickFilters({
       </div>
 
       <TabList
+        aria-label="Danh mục tiện ích"
         value={activeCategoryTab}
         onChange={(value) => onCategoryTabChange(value as CategoryTab)}
         size="sm"
