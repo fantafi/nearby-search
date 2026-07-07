@@ -19,6 +19,13 @@ function SearchBarHarness({ loading = false, onSubmit }: { loading?: boolean; on
 }
 
 describe('SearchBar', () => {
+  it('renders an Astryx-labeled address input and submit button', () => {
+    render(<SearchBarHarness onSubmit={() => undefined} />);
+
+    expect(screen.getByLabelText('Địa chỉ')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tìm' })).toBeInTheDocument();
+  });
+
   it('submits the entered address', async () => {
     const onSubmit = vi.fn();
     const user = userEvent.setup();

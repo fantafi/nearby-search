@@ -21,6 +21,23 @@ function renderQuickFilters(settings: SearchSettings = DEFAULT_SETTINGS, activeC
 }
 
 describe('QuickFilters', () => {
+  it('renders category tabs and radius segmented options with accessible labels', () => {
+    render(
+      <QuickFilters
+        activeCategoryTab="all"
+        settings={DEFAULT_SETTINGS}
+        resultCount={8}
+        searchRefreshNeeded={false}
+        onCategoryTabChange={() => undefined}
+        onChange={() => undefined}
+      />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Tất cả' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('radio', { name: '5 km' })).toBeChecked();
+    expect(screen.getByText('5 km · 10/nhóm · 8 điểm')).toBeInTheDocument();
+  });
+
   it('renders category tabs, radius chips, and summary', () => {
     renderQuickFilters();
 
@@ -29,12 +46,12 @@ describe('QuickFilters', () => {
 
     expect(title).toBeInTheDocument();
     expect(title.tagName).toBe('SPAN');
-    expect(summary.tagName).toBe('STRONG');
-    expect(screen.getByRole('tablist', { name: 'Danh mục tiện ích' })).toBeInTheDocument();
-    expect(screen.getByRole('group', { name: 'Bán kính nhanh' })).toBeInTheDocument();
-    expect(screen.getByRole('tab', { name: 'Tất cả' })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tab', { name: 'Siêu thị/chợ' })).toHaveAttribute('aria-selected', 'false');
-    expect(screen.getByRole('button', { name: '5 km' })).toHaveAttribute('aria-pressed', 'true');
+    expect(summary.tagName).toBe('SPAN');
+    expect(screen.getByRole('navigation', { name: 'Tabs' })).toBeInTheDocument();
+    expect(screen.getByRole('radiogroup', { name: 'Bán kính nhanh' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Tất cả' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('button', { name: 'Siêu thị/chợ' })).not.toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('radio', { name: '5 km' })).toBeChecked();
     expect(summary).toBeInTheDocument();
   });
 
@@ -42,7 +59,7 @@ describe('QuickFilters', () => {
     const user = userEvent.setup();
     const { onCategoryTabChange, onChange } = renderQuickFilters();
 
-    await user.click(screen.getByRole('tab', { name: 'Công viên' }));
+    await user.click(screen.getByRole('button', { name: 'Công viên' }));
 
     expect(onCategoryTabChange).toHaveBeenCalledWith('park');
     expect(onChange).not.toHaveBeenCalled();
@@ -52,9 +69,9 @@ describe('QuickFilters', () => {
     const user = userEvent.setup();
     const { onCategoryTabChange } = renderQuickFilters(DEFAULT_SETTINGS, 'market');
 
-    expect(screen.getByRole('tab', { name: 'Siêu thị/chợ' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('button', { name: 'Siêu thị/chợ' })).toHaveAttribute('aria-current', 'page');
 
-    await user.click(screen.getByRole('tab', { name: 'Tất cả' }));
+    await user.click(screen.getByRole('button', { name: 'Tất cả' }));
 
     expect(onCategoryTabChange).toHaveBeenCalledWith('all');
   });
@@ -63,7 +80,7 @@ describe('QuickFilters', () => {
     const user = userEvent.setup();
     const { onChange } = renderQuickFilters();
 
-    await user.click(screen.getByRole('button', { name: '10 km' }));
+    await user.click(screen.getByRole('radio', { name: '10 km' }));
 
     expect(onChange).toHaveBeenCalledWith({ ...DEFAULT_SETTINGS, radiusKm: 10 });
   });
